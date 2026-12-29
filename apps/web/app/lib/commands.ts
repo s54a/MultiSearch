@@ -59,6 +59,7 @@ export type CommandAction =
         | "zenMode"
         | "zenShowClock"
         | "zenShowDate"
+        | "zenShowGreeting"
         | "zenShowQuote"
         | "showWeatherWidget"
         | "showPinnedDock"
@@ -411,6 +412,21 @@ export function buildBuiltinCommands(settings: AppSettings): BuiltinCommand[] {
         type: "toggle-setting",
         key: "showWeatherWidget",
         label: "Weather widget",
+      },
+    },
+    {
+      id: "cmd-zen-greeting",
+      label: "Zen: Toggle Greeting",
+      description: "Show or hide time-aware greeting in Zen Mode",
+      keywords: ["zen greeting", "greeting"],
+      badge: "Toggle",
+      icon: "sparkles",
+      activeLabel: settings.zenShowGreeting ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "zenShowGreeting",
+        label: "Zen greeting",
       },
     },
     {

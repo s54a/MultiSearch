@@ -403,6 +403,17 @@ export function SettingsDialog({
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-xs font-medium text-muted-foreground">
+                    Show greeting in Zen mode
+                  </span>
+                  <Switch
+                    checked={settings.zenShowGreeting}
+                    onCheckedChange={(checked) =>
+                      onUpdateSettings({ zenShowGreeting: checked })
+                    }
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Show quote in Zen mode
                   </span>
                   <Switch

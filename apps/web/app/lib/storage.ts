@@ -48,6 +48,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   zenMode: false,
   zenShowClock: true,
   zenShowDate: true,
+  zenShowGreeting: true,
   zenShowQuote: true,
   quoteSource: "mixed",
   zenCustomQuote: "",

@@ -452,6 +452,21 @@ export default function Home() {
         day: "numeric",
       })
     : "";
+  const zenFullDate = now
+    ? now.toLocaleDateString([], {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+    : "";
+  const zenGreeting = (() => {
+    const h = now ? now.getHours() : new Date().getHours();
+    if (h < 5) return "Good night";
+    if (h < 12) return "Good morning";
+    if (h < 17) return "Good afternoon";
+    if (h < 22) return "Good evening";
+    return "Good night";
+  })();
 
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-x-clip text-foreground">
@@ -594,7 +609,7 @@ export default function Home() {
       <main
         className={
           zenResting
-            ? "relative z-10 flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center"
+            ? "relative z-10 flex flex-1 flex-col items-center justify-between px-6 pb-14 pt-[8vh] text-center sm:pb-16 sm:pt-[11vh]"
             : "relative z-10 flex flex-1 flex-col items-center px-4 pb-20 pt-[14vh] sm:pt-[18vh]"
         }
       >
@@ -602,59 +617,124 @@ export default function Home() {
           {zenResting ? (
             <motion.div
               key="zen-stage"
-              initial={{ opacity: 0, scale: 0.985 }}
+              initial={{ opacity: 0, scale: 0.99 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-              className="flex max-w-2xl flex-col items-center gap-3 select-none"
+              transition={{ duration: 0.28, ease: [0.2, 0, 0, 1] }}
+              className="flex w-full max-w-4xl flex-1 flex-col items-center justify-between gap-12 select-none"
             >
-              {ms.settings.zenShowClock && now && (
-                <div
-                  className={
-                    theme === "terminal"
-                      ? "font-mono text-6xl font-semibold tracking-tight text-accent tabular-nums sm:text-8xl"
-                      : "text-6xl font-semibold tracking-[-0.04em] text-foreground tabular-nums sm:text-8xl"
-                  }
-                >
-                  {formattedTime}
-                </div>
-              )}
-              {ms.settings.zenShowDate && now && (
-                <p className="text-sm font-medium tracking-wide text-muted-foreground sm:text-base">
-                  {formattedDate}
-                </p>
-              )}
-              {ms.settings.zenShowQuote && activeQuote && (
-                <div className="mt-4 flex max-w-lg flex-col items-center gap-1.5">
-                  <p className="text-sm italic text-muted-foreground/95 sm:text-base">
-                    “{activeQuote.text}”
+              {/* Top calm group: monumental airy time + full date */}
+              <div className="flex flex-col items-center gap-3">
+                {ms.settings.zenShowClock && now && (
+                  <div
+                    className={
+                      theme === "terminal"
+                        ? "font-mono text-6xl font-light tracking-tight text-accent tabular-nums sm:text-[clamp(4.5rem,11vw,8.5rem)] sm:leading-none"
+                        : "text-6xl font-light tracking-[-0.04em] text-foreground tabular-nums sm:text-[clamp(4.75rem,12vw,9rem)] sm:leading-none"
+                    }
+                    style={{
+                      textShadow:
+                        theme === "light"
+                          ? "0 2px 24px rgba(255,255,255,0.45)"
+                          : "0 6px 34px rgba(0,0,0,0.42)",
+                    }}
+                  >
+                    {formattedTime}
+                  </div>
+                )}
+                {ms.settings.zenShowDate && now && (
+                  <p
+                    className="text-sm font-normal tracking-[0.06em] text-foreground/80 sm:text-base"
+                    style={{
+                      textShadow:
+                        theme === "light"
+                          ? "0 1px 12px rgba(255,255,255,0.5)"
+                          : "0 2px 14px rgba(0,0,0,0.5)",
+                    }}
+                  >
+                    {zenFullDate}
                   </p>
-                  {activeQuote.author && (
-                    <span className="text-[11px] font-medium tracking-wide text-subtle">
-                      - {activeQuote.author}
+                )}
+              </div>
+
+              {/* Bottom editorial group: greeting, compact weather summary, and quiet quote */}
+              <div className="flex max-w-xl flex-col items-center gap-2.5">
+                {ms.settings.zenShowGreeting && (
+                  <p
+                    className={
+                      theme === "terminal"
+                        ? "font-mono text-2xl font-normal tracking-tight text-accent sm:text-4xl"
+                        : "text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-4xl"
+                    }
+                    style={{
+                      textShadow:
+                        theme === "light"
+                          ? "0 1px 16px rgba(255,255,255,0.45)"
+                          : "0 4px 22px rgba(0,0,0,0.45)",
+                    }}
+                  >
+                    {zenGreeting}
+                  </p>
+                )}
+                {ms.settings.showWeatherWidget && weather && (
+                  <a
+                    href={buildWeatherClickUrl(
+                      ms.settings.weatherClickTarget,
+                      weather.location || ms.settings.weatherLocation,
+                      ms.settings.weatherCustomUrl,
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Click for full forecast"
+                    className="group flex flex-col items-center gap-2 transition-opacity hover:opacity-100"
+                    style={{
+                      textShadow:
+                        theme === "light"
+                          ? "0 1px 12px rgba(255,255,255,0.5)"
+                          : "0 2px 16px rgba(0,0,0,0.5)",
+                    }}
+                  >
+                    <span className="text-xs font-normal tracking-wide text-foreground/85 sm:text-sm">
+                      {weather.condition} in {weather.location}. Currently{" "}
+                      {weather.temperatureC}°.
                     </span>
-                  )}
-                </div>
-              )}
-              {ms.settings.showWeatherWidget && weather && (
-                <a
-                  href={buildWeatherClickUrl(
-                    ms.settings.weatherClickTarget,
-                    weather.location || ms.settings.weatherLocation,
-                    ms.settings.weatherCustomUrl,
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Click for full forecast"
-                  className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums transition-colors hover:text-foreground"
-                >
-                  <CloudSun className="h-3.5 w-3.5 text-accent" />
-                  <span>{weather.temperatureC}°C</span>
-                  <span className="opacity-40">·</span>
-                  <span>{weather.condition}</span>
-                  <span className="opacity-40">·</span>
-                  <span>{weather.location}</span>
-                </a>
-              )}
+                    <span className="inline-flex items-center gap-2 text-lg font-medium text-foreground tabular-nums sm:text-xl">
+                      <CloudSun className="h-5 w-5 text-accent" />
+                      <span>{weather.temperatureC}°</span>
+                    </span>
+                  </a>
+                )}
+                {ms.settings.zenShowQuote && activeQuote && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveQuote(
+                        pickQuoteOnLoad(
+                          ms.settings.quoteSource,
+                          parseCustomQuotes(ms.settings.zenCustomQuote),
+                          activeQuote.text,
+                        ),
+                      );
+                    }}
+                    title="Click for another quote"
+                    className="mt-3 max-w-lg text-center opacity-80 transition-opacity hover:opacity-100"
+                    style={{
+                      textShadow:
+                        theme === "light"
+                          ? "0 1px 12px rgba(255,255,255,0.5)"
+                          : "0 2px 14px rgba(0,0,0,0.5)",
+                    }}
+                  >
+                    <p className="text-xs italic text-foreground/85 sm:text-sm">
+                      “{activeQuote.text}”
+                    </p>
+                    {activeQuote.author && (
+                      <span className="mt-0.5 block text-[11px] font-medium tracking-wide text-foreground/60">
+                        - {activeQuote.author}
+                      </span>
+                    )}
+                  </button>
+                )}
+              </div>
             </motion.div>
           ) : (
             <motion.div

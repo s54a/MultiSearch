@@ -154,6 +154,7 @@ export interface AppSettings {
   /** What to display while Zen mode is resting */
   zenShowClock: boolean;
   zenShowDate: boolean;
+  zenShowGreeting: boolean;
   zenShowQuote: boolean;
   /** Quote source for Zen mode: mixed (API + curated), naval only, or custom list */
   quoteSource: "mixed" | "naval" | "custom";
