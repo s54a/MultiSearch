@@ -26,8 +26,8 @@ const THEME_INIT_SCRIPT = `
     rs.setProperty("--radius-inner", Math.round(rad * 0.68) + "px");
     rs.setProperty("--radius-chip", Math.round(rad * 0.45) + "px");
     rs.setProperty("--radius-kbd", Math.min(6, Math.round(rad * 0.3)) + "px");
-    const defaults = { dark: "#38bdf8", light: "#0f766e", terminal: "#4ade80" };
-    let accent = defaults[theme] || "#38bdf8";
+    const defaults = { dark: "#e6e2d8", light: "#2c2b28", terminal: "#4ade80" };
+    let accent = defaults[theme] || "#e6e2d8";
     const hexByte = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
     const ch = (c) => { const u = c / 255; return u <= 0.03928 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4); };
     const getLum = (r, g, b) => 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
@@ -49,7 +49,7 @@ const THEME_INIT_SCRIPT = `
       s.setProperty("--surface-active", "rgba(" + ur + "," + ug + "," + ub + "," + (theme === "light" ? "0.18" : "0.14") + ")");
       s.setProperty("--ring", "rgba(" + ur + "," + ug + "," + ub + "," + (theme === "light" ? "0.58" : "0.52") + ")");
     }
-    if (accent.toLowerCase() !== "#38bdf8" || rad !== 12) {
+    if (accent.toLowerCase() !== "#e6e2d8" || rad !== 12) {
       const t = Math.min(1.15, rad / 12);
       const n = parseInt(accent.slice(1), 16);
       const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;

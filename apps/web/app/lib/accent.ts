@@ -11,12 +11,13 @@ export interface AccentSwatch {
 }
 
 export const THEME_DEFAULT_ACCENTS: Record<ThemeId, string> = {
-  dark: "#38bdf8",
-  light: "#0f766e",
+  dark: "#e6e2d8",
+  light: "#2c2b28",
   terminal: "#4ade80",
 };
 
 export const ACCENT_SWATCHES: AccentSwatch[] = [
+  { label: "Bone", hex: "#e6e2d8" },
   { label: "Sky", hex: "#38bdf8" },
   { label: "Cobalt", hex: "#60a5fa" },
   { label: "Mint", hex: "#34d399" },
@@ -24,7 +25,6 @@ export const ACCENT_SWATCHES: AccentSwatch[] = [
   { label: "Coral", hex: "#fb7185" },
   { label: "Peach", hex: "#fb923c" },
   { label: "Amber", hex: "#f5a524" },
-  { label: "Silver", hex: "#e4e4e7" },
 ];
 
 export function normalizeHex(raw: string): string | null {

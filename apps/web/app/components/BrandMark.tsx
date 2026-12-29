@@ -16,7 +16,7 @@ interface BrandMarkProps {
  * Automatically adapts gradient shading, lens contrast, and corner radius to app settings.
  */
 export function BrandMark({
-  accent = "#38bdf8",
+  accent = "#e6e2d8",
   borderRadius = DEFAULT_BORDER_RADIUS,
   size = 28,
   className,

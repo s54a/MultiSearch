@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="ms-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#78d2fa"/>
-      <stop offset="48%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#2a8bb8"/>
+      <stop offset="0%" stop-color="#eeebe4"/>
+      <stop offset="48%" stop-color="#e6e2d8"/>
+      <stop offset="100%" stop-color="#a7a6a1"/>
     </linearGradient>
     <linearGradient id="ms-rim" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.46"/>
@@ -15,6 +15,6 @@
   <rect x="27" y="12" width="24" height="24" rx="4.67" fill="#07131e" fill-opacity="0.22"/>
   <rect x="20" y="18" width="25" height="25" rx="5" fill="#07131e" fill-opacity="0.38"/>
   <rect x="12" y="24" width="28" height="28" rx="5.67" fill="#07131e"/>
-  <circle cx="24.5" cy="36.5" r="6" stroke="#78d2fa" stroke-width="3.4"/>
-  <path d="M29 41L33.5 45.5" stroke="#78d2fa" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="24.5" cy="36.5" r="6" stroke="#eeebe4" stroke-width="3.4"/>
+  <path d="M29 41L33.5 45.5" stroke="#eeebe4" stroke-width="3.4" stroke-linecap="round"/>
 </svg>

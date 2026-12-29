@@ -668,7 +668,7 @@ export function SettingsDialog({
                     <input
                       type="color"
                       aria-label="Pick custom accent color"
-                      value={settings.accentColor ?? "#38bdf8"}
+                      value={settings.accentColor ?? "#e6e2d8"}
                       onChange={(e) => {
                         const hex = e.target.value;
                         onUpdateSettings({ accentColor: hex });

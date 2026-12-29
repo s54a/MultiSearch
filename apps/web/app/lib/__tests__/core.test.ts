@@ -101,16 +101,16 @@ test("built-in commands match settings, themes, wallpapers, and toggles without 
 });
 
 test("brand SVG and favicon adapt dynamically to theme and accent color", () => {
-  expect(resolveEffectiveAccent("dark")).toBe("#38bdf8");
-  expect(resolveEffectiveAccent("light")).toBe("#0f766e");
+  expect(resolveEffectiveAccent("dark")).toBe("#e6e2d8");
+  expect(resolveEffectiveAccent("light")).toBe("#2c2b28");
   expect(resolveEffectiveAccent("terminal")).toBe("#4ade80");
   expect(resolveEffectiveAccent("dark", "#fb7185")).toBe("#fb7185");
 
-  const skyPalette = deriveBrandPalette("#38bdf8");
-  expect(skyPalette.ink).toBe("#07131e");
+  const bonePalette = deriveBrandPalette("#e6e2d8");
+  expect(bonePalette.ink).toBe("#07131e");
 
-  const tealPalette = deriveBrandPalette("#0f766e");
-  expect(tealPalette.ink).toBe("#f8fafc");
+  const charcoalPalette = deriveBrandPalette("#2c2b28");
+  expect(charcoalPalette.ink).toBe("#f8fafc");
 
   const svg = buildBrandSvg("#fb7185", "test");
   expect(svg).toContain("#fb7185");
