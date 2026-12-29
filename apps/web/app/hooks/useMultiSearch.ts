@@ -65,7 +65,7 @@ export function useMultiSearch() {
     const nextSettings = loadSettings();
     let nextEngines = loadEngines();
 
-    // One-time additive seed merge when new default engines ship (e.g. ChatGPT)
+    // One-time additive seed merge & param upgrades when new default engines ship
     if ((nextSettings.seedVersion ?? 1) < CURRENT_SEED_VERSION) {
       const existingIds = new Set(nextEngines.map((e) => e.id));
       const additions = DEFAULT_ENGINES.filter((e) => !existingIds.has(e.id));
@@ -80,6 +80,22 @@ export function useMultiSearch() {
         } else {
           nextEngines = [...additions, ...nextEngines];
         }
+      }
+      // Upgrade built-in Google Translate template to interactive {tl} language picker
+      const defaultTranslate = DEFAULT_ENGINES.find(
+        (e) => e.id === "translate",
+      );
+      if (defaultTranslate) {
+        nextEngines = nextEngines.map((e) =>
+          e.id === "translate" && !e.isCustom && !e.params?.length
+            ? {
+                ...e,
+                url: defaultTranslate.url,
+                aliases: defaultTranslate.aliases,
+                params: defaultTranslate.params,
+              }
+            : e,
+        );
       }
       nextSettings.seedVersion = CURRENT_SEED_VERSION;
     }

@@ -23,7 +23,9 @@ export interface EngineParam {
   key: string;
   label: string;
   defaultValue: string;
-  options?: { label: string; value: string }[];
+  /** When true, picking this engine prompts you to pick an option before typing the query */
+  requiredStep?: boolean;
+  options?: { label: string; value: string; aliases?: string[] }[];
 }
 
 export interface SearchEngine {

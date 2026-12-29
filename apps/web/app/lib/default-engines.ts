@@ -1,5 +1,62 @@
 import type { SearchEngine } from "./types";
 
+export const TRANSLATE_LANGUAGES: {
+  label: string;
+  value: string;
+  aliases?: string[];
+}[] = [
+  { label: "English", value: "en", aliases: ["eng"] },
+  { label: "Hindi", value: "hi", aliases: ["hin", "हिन्दी"] },
+  { label: "Spanish", value: "es", aliases: ["spa", "espanol", "español"] },
+  { label: "French", value: "fr", aliases: ["fre", "fra", "francais"] },
+  { label: "German", value: "de", aliases: ["ger", "deu", "deutsch"] },
+  { label: "Japanese", value: "ja", aliases: ["jp", "jpn", "nihongo"] },
+  { label: "Korean", value: "ko", aliases: ["kor", "kr"] },
+  {
+    label: "Chinese (Simplified)",
+    value: "zh-CN",
+    aliases: ["zh", "cn", "mandarin", "chinese"],
+  },
+  {
+    label: "Chinese (Traditional)",
+    value: "zh-TW",
+    aliases: ["zh-tw", "taiwan", "cantonese"],
+  },
+  { label: "Arabic", value: "ar", aliases: ["ara"] },
+  { label: "Russian", value: "ru", aliases: ["rus"] },
+  { label: "Portuguese", value: "pt", aliases: ["por", "br", "brazil"] },
+  { label: "Italian", value: "it", aliases: ["ita"] },
+  { label: "Bengali", value: "bn", aliases: ["bangla", "ben"] },
+  { label: "Tamil", value: "ta", aliases: ["tam"] },
+  { label: "Telugu", value: "te", aliases: ["tel"] },
+  { label: "Marathi", value: "mr", aliases: ["mar"] },
+  { label: "Gujarati", value: "gu", aliases: ["guj"] },
+  { label: "Kannada", value: "kn", aliases: ["kan"] },
+  { label: "Malayalam", value: "ml", aliases: ["mal"] },
+  { label: "Punjabi", value: "pa", aliases: ["pan"] },
+  { label: "Urdu", value: "ur", aliases: ["urd"] },
+  { label: "Dutch", value: "nl", aliases: ["dut", "nld"] },
+  { label: "Polish", value: "pl", aliases: ["pol"] },
+  { label: "Turkish", value: "tr", aliases: ["tur"] },
+  { label: "Vietnamese", value: "vi", aliases: ["vie", "vn"] },
+  { label: "Thai", value: "th", aliases: ["tha"] },
+  { label: "Indonesian", value: "id", aliases: ["ind", "bahasa"] },
+  { label: "Malay", value: "ms", aliases: ["msa"] },
+  { label: "Filipino", value: "tl", aliases: ["tagalog", "ph"] },
+  { label: "Persian", value: "fa", aliases: ["farsi", "fas"] },
+  { label: "Hebrew", value: "he", aliases: ["heb"] },
+  { label: "Greek", value: "el", aliases: ["gre", "ell"] },
+  { label: "Ukrainian", value: "uk", aliases: ["ukr"] },
+  { label: "Swedish", value: "sv", aliases: ["swe"] },
+  { label: "Norwegian", value: "no", aliases: ["nor", "nb"] },
+  { label: "Danish", value: "da", aliases: ["dan"] },
+  { label: "Finnish", value: "fi", aliases: ["fin"] },
+  { label: "Czech", value: "cs", aliases: ["cze", "ces"] },
+  { label: "Romanian", value: "ro", aliases: ["ron", "rum"] },
+  { label: "Hungarian", value: "hu", aliases: ["hun"] },
+  { label: "Swahili", value: "sw", aliases: ["swa"] },
+];
+
 /**
  * Curated seed engines combining:
  * 1. Deduplicated sites from the legacy MultiSearch platforms.js
@@ -576,9 +633,18 @@ export const DEFAULT_ENGINES: SearchEngine[] = [
     id: "translate",
     name: "Google Translate",
     shortcut: "tr",
-    url: "https://translate.google.com/?sl=auto&tl=en&text=%s&op=translate",
+    url: "https://translate.google.com/?sl=auto&tl={tl}&text={query}&op=translate",
     category: "Knowledge",
-    aliases: ["trans", "lang"],
+    aliases: ["trans", "lang", "translate"],
+    params: [
+      {
+        key: "tl",
+        label: "To",
+        defaultValue: "en",
+        requiredStep: true,
+        options: TRANSLATE_LANGUAGES,
+      },
+    ],
   },
   {
     id: "archive",

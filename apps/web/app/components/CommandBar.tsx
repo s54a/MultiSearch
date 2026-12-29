@@ -114,6 +114,14 @@ type DropdownItem =
   | { kind: "calc"; id: string; expression: string; formatted: string }
   | { kind: "utility"; id: string; result: UtilityResult }
   | { kind: "utility-loading"; id: string; query: AsyncUtilityQuery }
+  | {
+      kind: "param-option";
+      id: string;
+      engineId: string;
+      paramKey: string;
+      label: string;
+      value: string;
+    }
   | { kind: "command"; id: string; command: BuiltinCommand }
   | { kind: "engine"; id: string; engine: SearchEngine; indices: number[] }
   | { kind: "history"; id: string; entry: HistoryEntry; label: string }
@@ -301,6 +309,21 @@ export function CommandBar({
     [selectedIds, engines],
   );
 
+  // Detect any required step-by-step param (e.g. Google Translate target language!)
+  const pendingStep = useMemo(() => {
+    if (selectedEngines.length !== 1) return null;
+    const engine = selectedEngines[0];
+    const param = (engine.params ?? []).find(
+      (p) =>
+        p.requiredStep &&
+        p.options &&
+        p.options.length > 0 &&
+        !paramOverrides[engine.id]?.[p.key],
+    );
+    if (!param) return null;
+    return { engine, param };
+  }, [selectedEngines, paramOverrides]);
+
   // Detect active inline mode
   const trigger = settings.multiEngineTrigger || "!";
   const mode = useMemo(() => {
@@ -333,8 +356,12 @@ export function CommandBar({
       return { type: "multi-picker" as const, engineQuery: rawInput.trim() };
     }
 
+    if (pendingStep) {
+      return { type: "param-step" as const, engineQuery: rawInput.trim() };
+    }
+
     return { type: "search" as const, text: rawInput };
-  }, [rawInput, selectedIds.length, trigger, multiPickerOpen]);
+  }, [rawInput, selectedIds.length, trigger, multiPickerOpen, pendingStep]);
 
   // Inline calculator result
   const calcResult = useMemo(() => {
@@ -476,6 +503,53 @@ export function CommandBar({
           id: `eng-${hit.item.id}`,
           engine: hit.item,
           indices: hit.indices,
+        });
+      }
+      return list;
+    }
+
+    // 4b. Required step-by-step param picker (e.g. pick target language for Google Translate!)
+    if (mode.type === "param-step" && pendingStep) {
+      const q = mode.engineQuery.toLowerCase();
+      const opts = pendingStep.param.options ?? [];
+      const scored = opts
+        .map((opt) => {
+          if (!q) return { opt, score: 1 };
+          const labelLower = opt.label.toLowerCase();
+          const valLower = opt.value.toLowerCase();
+          if (valLower === q || labelLower === q) return { opt, score: 260 };
+          if (valLower.startsWith(q)) return { opt, score: 210 };
+          if (labelLower.startsWith(q)) return { opt, score: 200 };
+          if (opt.aliases?.some((a) => a.toLowerCase() === q)) {
+            return { opt, score: 195 };
+          }
+          if (opt.aliases?.some((a) => a.toLowerCase().startsWith(q))) {
+            return { opt, score: 170 };
+          }
+          const fuzzyScore = matchText(q, labelLower);
+          if (fuzzyScore !== null) return { opt, score: fuzzyScore + 40 };
+          if (
+            opt.aliases?.some((a) => matchText(q, a.toLowerCase()) !== null)
+          ) {
+            return { opt, score: 60 };
+          }
+          return null;
+        })
+        .filter(
+          (entry): entry is { opt: (typeof opts)[number]; score: number } =>
+            entry !== null,
+        )
+        .sort((a, b) => b.score - a.score)
+        .slice(0, Math.max(cap, 8));
+
+      for (const { opt } of scored) {
+        list.push({
+          kind: "param-option",
+          id: `param-${pendingStep.engine.id}-${pendingStep.param.key}-${opt.value}`,
+          engineId: pendingStep.engine.id,
+          paramKey: pendingStep.param.key,
+          label: opt.label,
+          value: opt.value,
         });
       }
       return list;
@@ -711,6 +785,7 @@ export function CommandBar({
     return list.slice(0, cap);
   }, [
     mode,
+    pendingStep,
     selectedIds,
     engines,
     builtinCommands,
@@ -812,6 +887,18 @@ export function CommandBar({
         return;
       }
       case "utility-loading": {
+        return;
+      }
+      case "param-option": {
+        setParamOverrides((prev) => ({
+          ...prev,
+          [item.engineId]: {
+            ...(prev[item.engineId] ?? {}),
+            [item.paramKey]: item.value,
+          },
+        }));
+        setRawInput("");
+        inputRef.current?.focus();
         return;
       }
       case "command": {
@@ -960,13 +1047,27 @@ export function CommandBar({
       return;
     }
 
-    // Backspace on empty input peels off the last engine chip
+    // Backspace on empty input peels off selected step-param first, then the last engine chip
     if (
       event.key === "Backspace" &&
       rawInput === "" &&
       selectedIds.length > 0
     ) {
       event.preventDefault();
+      if (selectedEngines.length === 1) {
+        const eng = selectedEngines[0];
+        const chosenStep = (eng.params ?? []).find(
+          (p) => p.requiredStep && paramOverrides[eng.id]?.[p.key],
+        );
+        if (chosenStep) {
+          setParamOverrides((prev) => {
+            const nextEng = { ...(prev[eng.id] ?? {}) };
+            delete nextEng[chosenStep.key];
+            return { ...prev, [eng.id]: nextEng };
+          });
+          return;
+        }
+      }
       removeEngineChip(selectedIds[selectedIds.length - 1]);
       return;
     }
@@ -978,9 +1079,14 @@ export function CommandBar({
       return;
     }
 
-    // Tab ALWAYS selects the highlighted engine (or opens multi-engine picker when empty)
+    // Tab ALWAYS selects the highlighted engine / step option (or opens multi-engine picker when empty)
     if (event.key === "Tab") {
       const highlighted = items[activeIndex];
+      if (mode.type === "param-step" && highlighted?.kind === "param-option") {
+        event.preventDefault();
+        executeItem(highlighted);
+        return;
+      }
       if (
         (mode.type === "multi-trigger" || mode.type === "multi-picker") &&
         highlighted?.kind === "engine"
@@ -1028,6 +1134,15 @@ export function CommandBar({
         if (hit?.kind === "engine") {
           event.preventDefault();
           addEngineChip(hit.engine, "all");
+          return;
+        }
+      }
+
+      if (mode.type === "param-step") {
+        const hit = items[activeIndex];
+        if (hit?.kind === "param-option") {
+          event.preventDefault();
+          executeItem(hit);
           return;
         }
       }
@@ -1096,6 +1211,16 @@ export function CommandBar({
         }
       }
 
+      // Required step-by-step param picker -> confirm highlighted option
+      if (mode.type === "param-step") {
+        const active = items[activeIndex];
+        if (active?.kind === "param-option") {
+          executeItem(active);
+          return;
+        }
+        return;
+      }
+
       // Calc result when user hasn't picked engines
       if (calcResult && selectedIds.length === 0) {
         void navigator.clipboard?.writeText(calcResult.formatted);
@@ -1156,9 +1281,12 @@ export function CommandBar({
     onDropdownOpenChange?.(showDropdown);
   }, [showDropdown, onDropdownOpenChange]);
 
-  // Engines with configurable multi-params
+  // Engines with configurable multi-params (skip the engine currently awaiting its requiredStep picker)
   const activeParamEngines = selectedEngines.filter(
-    (e) => e.params && e.params.length > 0,
+    (e) =>
+      e.params &&
+      e.params.length > 0 &&
+      !(pendingStep && pendingStep.engine.id === e.id),
   );
 
   return (
@@ -1247,9 +1375,11 @@ export function CommandBar({
             placeholder={
               multiPickerOpen
                 ? "Type engine name or shortcut to add..."
-                : selectedEngines.length > 0
-                  ? `Search ${selectedEngines.map((e) => e.name).join(" + ")}... (${trigger} to add more)`
-                  : `Search ${defaultEngine.name}, or type yt + Space, n for note...`
+                : pendingStep
+                  ? `Type ${pendingStep.param.label.toLowerCase()} language (e.g. hi, ja, spanish)...`
+                  : selectedEngines.length > 0
+                    ? `Search ${selectedEngines.map((e) => e.name).join(" + ")}... (${trigger} to add more)`
+                    : `Search ${defaultEngine.name}, or type yt + Space, n for note...`
             }
             aria-label="MultiSearch command bar"
             className="min-w-[180px] flex-1 bg-transparent py-1 text-[15px] text-foreground placeholder:text-subtle outline-none"
@@ -1389,9 +1519,20 @@ export function CommandBar({
                         <button
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
-                          onClick={() =>
-                            setOpenParamKey(isOpen ? null : chipKey)
-                          }
+                          onClick={() => {
+                            if (param.requiredStep) {
+                              setParamOverrides((prev) => {
+                                const nextEng = { ...(prev[eng.id] ?? {}) };
+                                delete nextEng[param.key];
+                                return { ...prev, [eng.id]: nextEng };
+                              });
+                              setOpenParamKey(null);
+                              inputRef.current?.focus();
+                              setFocused(true);
+                              return;
+                            }
+                            setOpenParamKey(isOpen ? null : chipKey);
+                          }}
                           className="ms-btn inline-flex items-center gap-1.5 rounded-chip bg-muted px-2 py-1 text-[11px] text-muted-foreground shadow-[0_0_0_1px_var(--border)] hover:text-foreground"
                         >
                           <span className="opacity-70">{eng.name}</span>
@@ -1602,6 +1743,30 @@ export function CommandBar({
                           </button>
                         )}
                       </div>
+                    );
+                  }
+
+                  if (item.kind === "param-option") {
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        onClick={() => executeItem(item)}
+                        className={rowCls}
+                      >
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-chip bg-accent-soft font-mono text-[11px] font-semibold uppercase text-accent">
+                          {item.value}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-medium">
+                          {item.label}
+                        </span>
+                        <span className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:inline">
+                          {item.value}
+                        </span>
+                        <span className="ms-kbd">↵</span>
+                      </button>
                     );
                   }
 

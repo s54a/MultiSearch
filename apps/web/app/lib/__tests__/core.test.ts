@@ -40,6 +40,18 @@ test("buildEngineUrl substitutes %s, {query}, and multi-param overrides", () => 
   expect(buildEngineUrl(amazon, parsed.cleanQuery, parsed.overrides)).toBe(
     "https://www.amazon.in/s?k=wireless%20mouse&s=price-asc-rank",
   );
+
+  const translate = DEFAULT_ENGINES.find((e) => e.id === "translate")!;
+  expect(translate.params?.[0]?.requiredStep).toBe(true);
+  expect(buildEngineUrl(translate, "hello world", { tl: "ja" })).toBe(
+    "https://translate.google.com/?sl=auto&tl=ja&text=hello%20world&op=translate",
+  );
+  const trParsed = parseQueryParams("good morning tl:hi", new Set(["tl"]));
+  expect(
+    buildEngineUrl(translate, trParsed.cleanQuery, trParsed.overrides),
+  ).toBe(
+    "https://translate.google.com/?sl=auto&tl=hi&text=good%20morning&op=translate",
+  );
 });
 
 test("safe calculator evaluates percentages and functions without eval", () => {

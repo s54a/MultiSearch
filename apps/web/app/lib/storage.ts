@@ -31,7 +31,7 @@ export const DEFAULT_SHORTCUTS: ShortcutMap = {
   cycleTheme: "Alt+T",
 };
 
-export const CURRENT_SEED_VERSION = 3;
+export const CURRENT_SEED_VERSION = 4;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",

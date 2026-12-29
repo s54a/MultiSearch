@@ -174,6 +174,11 @@ const PREFIX_EXAMPLES: GuideEntry[] = [
     label: "YouTube Channel",
     detail: "Type v + Space, then channel handle",
   },
+  {
+    example: "tr",
+    label: "Google Translate",
+    detail: "Pick tr + Space → type language → type text → Enter",
+  },
 ];
 
 export function GuideDialog({
