@@ -95,9 +95,9 @@ export function EngineIcon({
 
   const sizeClass =
     size === "sm"
-      ? "h-4 w-4 text-[9px] rounded-[4px]"
+      ? "h-[17px] w-[17px] text-[9px] rounded-[4px]"
       : size === "lg"
-        ? "h-8 w-8 text-xs rounded-[8px]"
+        ? "h-7 w-7 text-xs rounded-[7px]"
         : "h-5 w-5 text-[10px] rounded-[5px]";
 
   if (stage === "monogram") {
@@ -106,7 +106,7 @@ export function EngineIcon({
         aria-hidden="true"
         style={{ backgroundColor: monogramColor(name) }}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center font-semibold text-white uppercase shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]",
+          "inline-flex shrink-0 items-center justify-center font-semibold text-white uppercase",
           sizeClass,
           className,
         )}
@@ -117,21 +117,13 @@ export function EngineIcon({
   }
 
   return (
-    <span
-      className={cn(
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden bg-white/10 shadow-[0_0_0_1px_rgba(255,255,255,0.1)]",
-        sizeClass,
-        className,
-      )}
-    >
-      <img
-        src={src}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        onError={handleError}
-        className="h-full w-full object-contain p-[1px]"
-      />
-    </span>
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={handleError}
+      className={cn("shrink-0 object-contain", sizeClass, className)}
+    />
   );
 }
