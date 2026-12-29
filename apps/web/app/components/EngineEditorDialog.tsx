@@ -14,6 +14,13 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { Input } from "./ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
 import { Switch } from "./ui/switch";
 
 interface EngineEditorDialogProps {
@@ -193,26 +200,26 @@ export function EngineEditorDialog({
           </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted-foreground">
                 Category
               </span>
-              <select
+              <Select
                 value={category}
-                onChange={(e) => setCategory(e.target.value as EngineCategory)}
-                className="h-9 rounded-chip bg-muted px-3 text-sm text-foreground shadow-[0_0_0_1px_var(--border)] outline-none focus:shadow-[0_0_0_1.5px_var(--accent)]"
+                onValueChange={(v) => setCategory(v as EngineCategory)}
               >
-                {ENGINE_CATEGORIES.map((cat) => (
-                  <option
-                    key={cat}
-                    value={cat}
-                    className="bg-surface-solid text-foreground"
-                  >
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {ENGINE_CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted-foreground">
                 Aliases (comma-separated)

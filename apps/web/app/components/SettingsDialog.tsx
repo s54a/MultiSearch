@@ -18,6 +18,8 @@ import { ACCENT_SWATCHES, normalizeHex } from "@/lib/accent";
 import { resolveEffectiveAccent } from "@/lib/brand";
 import type { SettingsTab } from "@/lib/commands";
 import { RADIUS_PRESETS } from "@/lib/radius";
+import { clampBorderRadius } from "@/lib/radius";
+import type { QuoteSource } from "@/lib/quotes";
 import type {
   AppSettings,
   SearchEngine,
@@ -38,9 +40,17 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { Input } from "./ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
 import { Slider } from "./ui/slider";
 import { Switch } from "./ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { Textarea } from "./ui/textarea";
 
 interface SettingsDialogProps {
   open: boolean;
@@ -201,31 +211,34 @@ export function SettingsDialog({
             value="general"
             className="ms-scroll flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5"
           >
-            <label className="flex items-center justify-between gap-4">
+            <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-medium">Default search engine</p>
                 <p className="text-xs text-muted-foreground">
                   Used when you press Enter without selecting a site chip.
                 </p>
               </div>
-              <select
+              <Select
                 value={settings.defaultEngineId}
-                onChange={(e) =>
-                  onUpdateSettings({ defaultEngineId: e.target.value })
+                onValueChange={(value) =>
+                  onUpdateSettings({ defaultEngineId: value })
                 }
-                className="h-9 rounded-chip bg-muted px-3 text-sm text-foreground shadow-[0_0_0_1px_var(--border)] outline-none"
               >
-                {searchableEngines.map((eng) => (
-                  <option
-                    key={eng.id}
-                    value={eng.id}
-                    className="bg-surface-solid text-foreground"
-                  >
-                    {eng.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <SelectTrigger
+                  aria-label="Default search engine"
+                  className="w-[180px]"
+                >
+                  <SelectValue placeholder="Choose engine" />
+                </SelectTrigger>
+                <SelectContent>
+                  {searchableEngines.map((eng) => (
+                    <SelectItem key={eng.id} value={eng.id}>
+                      {eng.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
             <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
               <div>
@@ -363,15 +376,80 @@ export function SettingsDialog({
                     }
                   />
                 </div>
-                <Input
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Quote source
+                  </span>
+                  <Select
+                    value={settings.quoteSource}
+                    onValueChange={(value) =>
+                      onUpdateSettings({ quoteSource: value as QuoteSource })
+                    }
+                  >
+                    <SelectTrigger
+                      aria-label="Quote source"
+                      className="h-8 w-[190px] text-xs"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="mixed">
+                        Mixed (API + Curated)
+                      </SelectItem>
+                      <SelectItem value="naval">Only Naval Ravikant</SelectItem>
+                      <SelectItem value="custom">Custom quote list</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Textarea
+                  rows={3}
                   value={settings.zenCustomQuote}
                   onChange={(e) =>
                     onUpdateSettings({ zenCustomQuote: e.target.value })
                   }
-                  placeholder="Optional custom quote (blank uses daily quote)..."
+                  placeholder={
+                    settings.quoteSource === "custom"
+                      ? 'One quote per line, or JSON array: ["Quote 1", "Quote 2"]'
+                      : "Optional custom quotes (switch source to Custom list to cycle)..."
+                  }
                   className="text-xs"
                 />
+                <p className="text-[10px] text-subtle">
+                  Live API quotes rotate on each page load and cache locally for
+                  7 days before expiring.
+                </p>
               </div>
+            </div>
+
+            {/* Weather Widget */}
+            <div className="rounded-inner border border-border bg-muted/40 p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold">Weather Widget</p>
+                  <p className="text-xs text-muted-foreground">
+                    Shows current temperature quietly beside the clock (city
+                    name or lat, lon).
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.showWeatherWidget}
+                  onCheckedChange={(checked) =>
+                    onUpdateSettings({ showWeatherWidget: checked })
+                  }
+                />
+              </div>
+              {settings.showWeatherWidget && (
+                <div className="mt-3 border-t border-border pt-3">
+                  <Input
+                    value={settings.weatherLocation}
+                    onChange={(e) =>
+                      onUpdateSettings({ weatherLocation: e.target.value })
+                    }
+                    placeholder="City name or coordinates (e.g. Bengaluru or 12.97, 77.59)"
+                    className="h-8 text-xs"
+                  />
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
@@ -555,9 +633,25 @@ export function SettingsDialog({
                     Adjusts cards, search bar, logo mark, and tab favicon.
                   </p>
                 </div>
-                <span className="font-mono text-xs tabular-nums text-accent">
-                  {settings.borderRadius}px
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <Input
+                    type="number"
+                    min={0}
+                    max={20}
+                    value={settings.borderRadius}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!Number.isNaN(val)) {
+                        onUpdateSettings({
+                          borderRadius: clampBorderRadius(val),
+                        });
+                      }
+                    }}
+                    aria-label="Custom border radius in pixels"
+                    className="h-8 w-16 text-center font-mono text-xs tabular-nums"
+                  />
+                  <span className="font-mono text-xs text-subtle">px</span>
+                </div>
               </div>
 
               <div className="mb-3 grid grid-cols-4 gap-2">
@@ -805,26 +899,26 @@ export function SettingsDialog({
                         />
                         <span className="font-mono">{customWpColorB}</span>
                       </label>
-                      <select
-                        value={customWpAngle}
-                        onChange={(e) =>
-                          setCustomWpAngle(Number(e.target.value))
-                        }
-                        aria-label="Gradient angle"
-                        className="h-7 rounded-chip bg-surface-solid px-2 font-mono text-[11px] text-foreground shadow-[0_0_0_1px_var(--border)] outline-none"
+                      <Select
+                        value={String(customWpAngle)}
+                        onValueChange={(v) => setCustomWpAngle(Number(v))}
                       >
-                        {[0, 45, 90, 120, 135, 160, 180, 225, 270, 315].map(
-                          (deg) => (
-                            <option
-                              key={deg}
-                              value={deg}
-                              className="bg-surface-solid text-foreground"
-                            >
-                              {deg}°
-                            </option>
-                          ),
-                        )}
-                      </select>
+                        <SelectTrigger
+                          aria-label="Gradient angle"
+                          className="h-7 w-[78px] bg-surface-solid px-2 font-mono text-[11px]"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[0, 45, 90, 120, 135, 160, 180, 225, 270, 315].map(
+                            (deg) => (
+                              <SelectItem key={deg} value={String(deg)}>
+                                {deg}°
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
                     </>
                   )}
 

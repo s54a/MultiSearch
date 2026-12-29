@@ -102,12 +102,29 @@ export function buildFaviconDataUrl(
 let lastFaviconKey: string | null = null;
 let faviconRevision = 0;
 
+/**
+ * Updates favicons safely WITHOUT removing React-owned <link> nodes (removing
+ * SSR-rendered head nodes crashes React hydration with removeChild errors).
+ * Updates attributes on #ms-favicon-svg and maintains our own appended #ms-favicon-dynamic PNG.
+ */
 function setHeadFavicon(type: string, href: string, sizes?: string): void {
-  const existing = document.querySelectorAll(
-    'link[rel="icon"], link[rel="shortcut icon"]',
-  );
-  for (const el of existing) el.remove();
+  // Update attributes on React-owned <link> nodes in place (React-safe)
+  const svgEl = document.getElementById("ms-favicon-svg");
+  if (svgEl) {
+    svgEl.setAttribute("href", href);
+    svgEl.setAttribute("type", type);
+    if (sizes) svgEl.setAttribute("sizes", sizes);
+  }
+  const icoEl = document.getElementById("ms-favicon-ico");
+  if (icoEl) {
+    icoEl.setAttribute("href", href);
+    icoEl.setAttribute("type", type);
+    if (sizes) icoEl.setAttribute("sizes", sizes);
+  }
 
+  // Also replace only our own non-React dynamic link so Chromium/Brave repaints immediately
+  const own = document.getElementById("ms-favicon-dynamic");
+  if (own) own.remove();
   const link = document.createElement("link");
   link.id = "ms-favicon-dynamic";
   link.rel = "icon";

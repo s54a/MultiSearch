@@ -1128,7 +1128,86 @@ function addMonthsClamped(
   return { year, month, day };
 }
 
-const DAYS_DIFF_RE = /^days\s+(until|since)\s+(\d{4}-\d{2}-\d{2})$/i;
+const DAYS_DIFF_RE =
+  /^(?:days?|date|time)\s+(until|untill|til|till|since|from)\s+(.+)$/i;
+const MONTH_NAMES: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+function parseFlexibleCalendarDate(
+  raw: string,
+): { year: number; month: number; day: number } | null {
+  const s = raw.trim();
+  const iso = parseIsoCalendarDate(s);
+  if (iso) return iso;
+
+  // DD-MM-YYYY, DD/MM/YYYY, DD.MM.YYYY
+  const dmy = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(s);
+  if (dmy) {
+    const day = Number(dmy[1]);
+    const month = Number(dmy[2]);
+    const year = Number(dmy[3]);
+    if (
+      month >= 1 &&
+      month <= 12 &&
+      day >= 1 &&
+      day <= daysInMonth(year, month)
+    ) {
+      return { year, month, day };
+    }
+    return null;
+  }
+
+  // "29 dec 2027" or "29 December 2027"
+  const dMonY = /^(\d{1,2})\s+([a-z]+),?\s+(\d{4})$/i.exec(s);
+  if (dMonY) {
+    const day = Number(dMonY[1]);
+    const month = MONTH_NAMES[dMonY[2].toLowerCase()];
+    const year = Number(dMonY[3]);
+    if (month && day >= 1 && day <= daysInMonth(year, month)) {
+      return { year, month, day };
+    }
+    return null;
+  }
+
+  // "dec 29 2027" or "December 29, 2027"
+  const monDY = /^([a-z]+)\s+(\d{1,2}),?\s+(\d{4})$/i.exec(s);
+  if (monDY) {
+    const month = MONTH_NAMES[monDY[1].toLowerCase()];
+    const day = Number(monDY[2]);
+    const year = Number(monDY[3]);
+    if (month && day >= 1 && day <= daysInMonth(year, month)) {
+      return { year, month, day };
+    }
+    return null;
+  }
+
+  return null;
+}
+
 const DATE_MATH_RE =
   /^date\s*([+-])\s*(\d+)\s*(d|day|days|w|wk|wks|week|weeks|mo|month|months|y|yr|yrs|year|years)$/i;
 
@@ -1157,8 +1236,9 @@ function evaluateDate(trimmed: string): TextUtilityResult | null {
 
   const diffMatch = DAYS_DIFF_RE.exec(trimmed);
   if (diffMatch) {
-    const mode = diffMatch[1].toLowerCase();
-    const target = parseIsoCalendarDate(diffMatch[2]);
+    const rawMode = diffMatch[1].toLowerCase();
+    const mode = rawMode === "since" || rawMode === "from" ? "since" : "until";
+    const target = parseFlexibleCalendarDate(diffMatch[2]);
     if (!target) return null;
     const targetSerial = Date.UTC(target.year, target.month - 1, target.day);
     const targetIso = toIsoDate(target.year, target.month, target.day);
@@ -1449,7 +1529,6 @@ const CURRENCY_SYMBOL_RE =
   /^([$€£¥₹₩₽฿₺₫₱₪₴₦])\s*([0-9][0-9,]*(?:\.[0-9]+)?)\s+(?:to|in)\s+([a-z]{3})$/i;
 const CURRENCY_CODE_RE =
   /^([0-9][0-9,]*(?:\.[0-9]+)?)\s*([a-z]{3})\s+(?:to|in)\s+([a-z]{3})$/i;
-const WEATHER_CITY_RE = /^(?:weather|temp)(?:\s+in)?\s+(.+)$/i;
 const DICTIONARY_RE =
   /^(?:define|meaning(?:\s+of)?)\s+([a-zA-Z][a-zA-Z'-]{0,48})$/i;
 
@@ -1511,28 +1590,6 @@ export function matchAsyncUtility(raw: string): AsyncUtilityQuery | null {
     }
   }
 
-  if (trimmed.toLowerCase() === "weather") {
-    return {
-      kind: "weather",
-      cacheKey: "weather:auto",
-      label: "Local weather",
-    };
-  }
-
-  const weatherMatch = WEATHER_CITY_RE.exec(trimmed);
-  if (weatherMatch) {
-    const city = weatherMatch[1].trim().replace(/\s+/g, " ");
-    // Avoid hijacking queries like "temp 72 f to c" or bare numeric strings
-    if (city.length >= 2 && /[a-z]/i.test(city) && !/^\d/.test(city)) {
-      return {
-        kind: "weather",
-        cacheKey: `weather:${city.toLowerCase()}`,
-        label: `Weather in ${city}`,
-        city,
-      };
-    }
-  }
-
   const dictMatch = DICTIONARY_RE.exec(trimmed);
   if (dictMatch) {
     const word = dictMatch[1].toLowerCase();
@@ -1548,6 +1605,15 @@ export function matchAsyncUtility(raw: string): AsyncUtilityQuery | null {
 }
 
 // ── Async Fetchers ──────────────────────────────────────────────────────────
+
+interface IpWhoIsResponse {
+  success?: boolean;
+  ip?: string;
+  city?: string;
+  region?: string;
+  country?: string;
+  connection?: { isp?: string; org?: string };
+}
 
 interface IpApiResponse {
   ip?: string;
@@ -1626,6 +1692,26 @@ async function fetchIpInfo(
   const cached = getCached<IpApiResponse>("ipapi:raw");
   if (cached) return cached;
 
+  // Primary: ipwho.is (no 429 rate-limit walls, permissive CORS, full geo + ISP)
+  const who = await fetchJson<IpWhoIsResponse>("https://ipwho.is/", signal);
+  if (
+    who &&
+    who.success !== false &&
+    typeof who.ip === "string" &&
+    who.ip.trim()
+  ) {
+    const normalized: IpApiResponse = {
+      ip: who.ip.trim(),
+      city: who.city,
+      region: who.region,
+      country_name: who.country,
+      org: who.connection?.isp ?? who.connection?.org,
+    };
+    setCached("ipapi:raw", normalized, IP_TTL_MS);
+    return normalized;
+  }
+
+  // Secondary: ipapi.co
   const data = await fetchJson<IpApiResponse>("https://ipapi.co/json/", signal);
   if (data && typeof data.ip === "string" && data.ip.trim()) {
     setCached("ipapi:raw", data, IP_TTL_MS);

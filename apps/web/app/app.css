@@ -35,7 +35,7 @@
   --fg: #f4f1ea;
   --surface: rgba(20, 22, 28, 0.86);
   --surface-solid: #15171e;
-  --surface-elevated: rgba(24, 27, 34, 0.94);
+  --surface-elevated: rgba(20, 23, 30, 0.99);
   --surface-hover: rgba(255, 255, 255, 0.07);
   --surface-active: rgba(56, 189, 248, 0.14);
   --muted: rgba(255, 255, 255, 0.07);
@@ -73,7 +73,7 @@
   --fg: #181a1f;
   --surface: rgba(255, 254, 251, 0.9);
   --surface-solid: #faf8f3;
-  --surface-elevated: rgba(255, 255, 255, 0.96);
+  --surface-elevated: rgba(255, 255, 255, 0.99);
   --surface-hover: rgba(24, 26, 31, 0.06);
   --surface-active: rgba(15, 118, 110, 0.11);
   --muted: rgba(24, 26, 31, 0.065);
@@ -113,7 +113,7 @@
   --fg: #d9ffe5;
   --surface: rgba(7, 13, 9, 0.95);
   --surface-solid: #080f0a;
-  --surface-elevated: rgba(10, 19, 13, 0.97);
+  --surface-elevated: rgba(8, 15, 10, 0.99);
   --surface-hover: rgba(74, 222, 128, 0.1);
   --surface-active: rgba(74, 222, 128, 0.18);
   --muted: rgba(74, 222, 128, 0.08);

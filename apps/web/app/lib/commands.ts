@@ -1,5 +1,6 @@
 import { ACCENT_SWATCHES } from "./accent";
-import { RADIUS_PRESETS } from "./radius";
+import type { QuoteSource } from "./quotes";
+import { clampBorderRadius, RADIUS_PRESETS } from "./radius";
 import type { AppSettings, ThemeId } from "./types";
 import { WALLPAPER_PRESETS } from "./wallpapers";
 
@@ -35,6 +36,9 @@ export type CommandAction =
   | { type: "cycle-theme" }
   | { type: "set-accent"; hex: string; label: string }
   | { type: "set-radius"; px: number; label: string }
+  | { type: "set-quote-source"; source: QuoteSource }
+  | { type: "next-quote" }
+  | { type: "open-guide" }
   | { type: "set-wallpaper"; theme: ThemeId; presetId: string; label: string }
   | {
       type: "set-custom-wallpaper";
@@ -55,6 +59,7 @@ export type CommandAction =
         | "zenShowClock"
         | "zenShowDate"
         | "zenShowQuote"
+        | "showWeatherWidget"
         | "showPinnedDock"
         | "openInNewTabByDefault"
         | "advancedShortTokenMode"
@@ -318,6 +323,81 @@ export function buildBuiltinCommands(settings: AppSettings): BuiltinCommand[] {
       },
     },
     {
+      id: "cmd-guide",
+      label: "Open Guide & Glossary",
+      description: "Shortcuts, commands, prefixes, and inline utilities",
+      keywords: [
+        "guide",
+        "glossary",
+        "help",
+        "commands",
+        "cheatsheet",
+        "how to",
+        "docs",
+      ],
+      badge: "Open",
+      icon: "notes",
+      action: { type: "open-guide" },
+    },
+    {
+      id: "cmd-quote-naval",
+      label: "Quotes: Only Naval Ravikant",
+      description: "Show only curated Naval Ravikant quotes in Zen Mode",
+      keywords: ["naval", "only naval", "naval quotes", "quotes naval"],
+      badge: "Quotes",
+      icon: "sparkles",
+      activeLabel: settings.quoteSource === "naval" ? "Active" : undefined,
+      keepOpen: true,
+      action: { type: "set-quote-source", source: "naval" },
+    },
+    {
+      id: "cmd-quote-mixed",
+      label: "Quotes: Mixed (API + Curated)",
+      description: "Rotate curated + live API quotes cached for 7 days",
+      keywords: ["quotes mixed", "mixed quotes", "quotes api"],
+      badge: "Quotes",
+      icon: "sparkles",
+      activeLabel: settings.quoteSource === "mixed" ? "Active" : undefined,
+      keepOpen: true,
+      action: { type: "set-quote-source", source: "mixed" },
+    },
+    {
+      id: "cmd-quote-custom",
+      label: "Quotes: Custom List",
+      description: "Cycle through your own custom quotes",
+      keywords: ["quotes custom", "custom quotes", "my quotes"],
+      badge: "Quotes",
+      icon: "notes",
+      activeLabel: settings.quoteSource === "custom" ? "Active" : undefined,
+      keepOpen: true,
+      action: { type: "set-quote-source", source: "custom" },
+    },
+    {
+      id: "cmd-quote-next",
+      label: "Next Quote",
+      description: "Show another quote right now",
+      keywords: ["next quote", "new quote", "random quote", "quote"],
+      badge: "Action",
+      icon: "sparkles",
+      keepOpen: true,
+      action: { type: "next-quote" },
+    },
+    {
+      id: "cmd-weather-widget",
+      label: "Toggle Weather Widget",
+      description: "Show compact weather next to the clock",
+      keywords: ["weather", "weather widget", "forecast", "temperature"],
+      badge: "Toggle",
+      icon: "sun",
+      activeLabel: settings.showWeatherWidget ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "showWeatherWidget",
+        label: "Weather widget",
+      },
+    },
+    {
       id: "cmd-zen-quote",
       label: "Zen: Toggle Quote",
       description: "Show or hide daily quote while in Zen mode",
@@ -554,6 +634,28 @@ export function matchCommands(
 
   const tokens = query.split(/\s+/).filter(Boolean);
   const results: MatchedCommand[] = [];
+
+  // Dynamic custom border radius: "radius 4", "border 14", "border radius 6"
+  const customRadMatch =
+    /^(?:border\s+)?(?:radius|border|corner|round)\s+(\d{1,2})(?:px)?$/i.exec(
+      query,
+    );
+  if (customRadMatch) {
+    const px = clampBorderRadius(Number(customRadMatch[1]));
+    results.push({
+      command: {
+        id: `cmd-radius-custom-${px}`,
+        label: `Set Border Radius to ${px}px`,
+        description: `Apply ${px}px corner radius to UI, logo mark, and tab favicon`,
+        keywords: ["radius", "border radius"],
+        badge: "Layout",
+        icon: "settings",
+        keepOpen: true,
+        action: { type: "set-radius", px, label: `${px}px` },
+      },
+      score: 260,
+    });
+  }
 
   for (const cmd of commands) {
     const labelLower = cmd.label.toLowerCase();

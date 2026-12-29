@@ -50,7 +50,7 @@ const THEME_INIT_SCRIPT = `
       s.setProperty("--ring", "rgba(" + ur + "," + ug + "," + ub + "," + (theme === "light" ? "0.58" : "0.52") + ")");
     }
     if (accent.toLowerCase() !== "#38bdf8" || rad !== 12) {
-      const t = Math.min(1.15, rad / 18);
+      const t = Math.min(1.15, rad / 12);
       const n = parseInt(accent.slice(1), 16);
       const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
       const light = mixRgb(r, g, b, 255, 255, 255, 0.32);
@@ -59,14 +59,10 @@ const THEME_INIT_SCRIPT = `
       const ink = bright ? "#07131e" : "#f8fafc";
       const lens = bright ? light : accent;
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="fi-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="' + light + '"/><stop offset="48%" stop-color="' + accent + '"/><stop offset="100%" stop-color="' + dark + '"/></linearGradient><linearGradient id="fi-rim" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff" stop-opacity="0.46"/><stop offset="100%" stop-color="#fff" stop-opacity="0.06"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="' + (16 * t).toFixed(2) + '" fill="url(#fi-bg)"/><rect x="3" y="3" width="58" height="58" rx="' + (15 * t).toFixed(2) + '" stroke="url(#fi-rim)" stroke-width="1.5"/><rect x="27" y="12" width="24" height="24" rx="' + (7 * t).toFixed(2) + '" fill="' + ink + '" fill-opacity="0.22"/><rect x="20" y="18" width="25" height="25" rx="' + (7.5 * t).toFixed(2) + '" fill="' + ink + '" fill-opacity="0.38"/><rect x="12" y="24" width="28" height="28" rx="' + (8.5 * t).toFixed(2) + '" fill="' + ink + '"/><circle cx="24.5" cy="36.5" r="6" stroke="' + lens + '" stroke-width="3.4"/><path d="M29 41L33.5 45.5" stroke="' + lens + '" stroke-width="3.4" stroke-linecap="round"/></svg>';
-      const olds = document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]');
-      for (const el of olds) el.remove();
-      const link = document.createElement("link");
-      link.id = "ms-favicon-dynamic";
-      link.rel = "icon";
-      link.type = "image/svg+xml";
-      link.href = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-      document.head.appendChild(link);
+      const svgEl = document.getElementById("ms-favicon-svg");
+      if (svgEl) {
+        svgEl.setAttribute("href", "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg));
+      }
     }
   } catch {
     document.documentElement.dataset.theme = "dark";

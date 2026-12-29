@@ -106,6 +106,7 @@ export interface CommandBarProps {
   onRunCommand: (action: CommandAction) => void;
   onPopupBlocked: (blocked: { label: string; url: string }[]) => void;
   onDismissZen?: () => void;
+  onDropdownOpenChange?: (open: boolean) => void;
   autoFocus?: boolean;
 }
 
@@ -281,6 +282,7 @@ export function CommandBar({
   onRunCommand,
   onPopupBlocked,
   onDismissZen,
+  onDropdownOpenChange,
   autoFocus = false,
 }: CommandBarProps) {
   const [paramOverrides, setParamOverrides] = useState<
@@ -1150,6 +1152,10 @@ export function CommandBar({
   const showDropdown =
     focused && (items.length > 0 || multiPickerOpen || mode.type === "note");
 
+  useEffect(() => {
+    onDropdownOpenChange?.(showDropdown);
+  }, [showDropdown, onDropdownOpenChange]);
+
   // Engines with configurable multi-params
   const activeParamEngines = selectedEngines.filter(
     (e) => e.params && e.params.length > 0,
@@ -1542,7 +1548,14 @@ export function CommandBar({
                             className="w-full text-left"
                           >
                             <span className="flex flex-wrap items-center gap-2">
-                              <span className="truncate font-mono text-sm font-semibold tabular-nums text-accent">
+                              <span
+                                className={cn(
+                                  "font-mono text-sm font-semibold tabular-nums text-accent",
+                                  r.kind === "dictionary"
+                                    ? "whitespace-normal leading-snug"
+                                    : "truncate",
+                                )}
+                              >
                                 {r.title}
                               </span>
                               <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">

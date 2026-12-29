@@ -151,7 +151,13 @@ export interface AppSettings {
   zenShowClock: boolean;
   zenShowDate: boolean;
   zenShowQuote: boolean;
+  /** Quote source for Zen mode: mixed (API + curated), naval only, or custom list */
+  quoteSource: "mixed" | "naval" | "custom";
+  /** User-supplied quotes (one per line or JSON array) */
   zenCustomQuote: string;
+  /** Optional Weather Widget (city name or "lat, lon") */
+  showWeatherWidget: boolean;
+  weatherLocation: string;
   /** Unsplash API settings (client Access Key saved locally) */
   unsplashAccessKey: string;
   unsplashCategory: string;

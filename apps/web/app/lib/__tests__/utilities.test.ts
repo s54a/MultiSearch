@@ -375,14 +375,9 @@ describe("async utility matchers and fetchers", () => {
       expect(fx3.to).toBe("GBP");
     }
 
-    expect(matchAsyncUtility("weather")?.kind).toBe("weather");
-    const wd = matchAsyncUtility("weather delhi");
-    expect(wd?.kind).toBe("weather");
-    if (wd?.kind === "weather") expect(wd.city).toBe("delhi");
-
-    const tl = matchAsyncUtility("temp london");
-    expect(tl?.kind).toBe("weather");
-    if (tl?.kind === "weather") expect(tl.city).toBe("london");
+    expect(matchAsyncUtility("weather")).toBeNull();
+    expect(matchAsyncUtility("weather delhi")).toBeNull();
+    expect(matchAsyncUtility("temp london")).toBeNull();
 
     const def = matchAsyncUtility("define ephemeral");
     expect(def?.kind).toBe("dictionary");
@@ -399,6 +394,9 @@ describe("async utility matchers and fetchers", () => {
     setMockFetch(async (input) => {
       calls++;
       const url = String(input);
+      if (url.includes("ipwho.is")) {
+        return new Response("rate limited", { status: 429 });
+      }
       if (url.includes("ipapi.co")) {
         return new Response("rate limited", { status: 429 });
       }
@@ -445,54 +443,12 @@ describe("async utility matchers and fetchers", () => {
     expect(calls).toBe(1);
   });
 
-  test("runAsyncUtility fetches weather and falls back nicely without city", async () => {
-    setMockFetch(async (input) => {
-      const url = String(input);
-      if (url.includes("geocoding-api.open-meteo.com")) {
-        return new Response(
-          JSON.stringify({
-            results: [
-              {
-                name: "Tokyo",
-                country: "Japan",
-                latitude: 35.6762,
-                longitude: 139.6503,
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }
-      if (url.includes("api.open-meteo.com")) {
-        return new Response(
-          JSON.stringify({
-            current: {
-              temperature_2m: 14.4,
-              apparent_temperature: 13.1,
-              relative_humidity_2m: 58,
-              wind_speed_10m: 12,
-              weather_code: 2,
-            },
-          }),
-          { status: 200 },
-        );
-      }
-      return new Response("fail", { status: 500 });
-    });
-
-    const cityResult = await runAsyncUtility(
-      matchAsyncUtility("weather tokyo")!,
-    );
-    expect(cityResult?.kind).toBe("weather");
-    if (cityResult?.kind === "weather") {
-      expect(cityResult.location).toBe("Tokyo, Japan");
-      expect(cityResult.condition).toBe("Partly cloudy");
-      expect(cityResult.title).toContain("14°C");
-    }
-
-    const autoFallback = await runAsyncUtility(matchAsyncUtility("weather")!);
-    expect(autoFallback?.kind).toBe("weather");
-    expect(autoFallback?.title).toBe("Specify a city for weather");
+  test("supports flexible date countdown formats including DD-MM-YYYY and untill", () => {
+    expect(evaluateSyncUtility("date untill 29-12-2027")?.kind).toBe("date");
+    expect(evaluateSyncUtility("date until 29/12/2027")?.kind).toBe("date");
+    expect(evaluateSyncUtility("days til 29 dec 2027")?.kind).toBe("date");
+    expect(matchAsyncUtility("weather")).toBeNull();
+    expect(matchAsyncUtility("weather tokyo")).toBeNull();
   });
 
   test("runAsyncUtility fetches dictionary definitions", async () => {

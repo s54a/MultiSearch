@@ -1,4 +1,6 @@
 import {
+  BookOpen,
+  CloudSun,
   Grid2x2,
   Moon,
   NotebookPen,
@@ -15,6 +17,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { CommandBar } from "@/components/CommandBar";
 import { EngineEditorDialog } from "@/components/EngineEditorDialog";
 import { EngineIcon } from "@/components/EngineIcon";
+import { GuideDialog } from "@/components/GuideDialog";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import {
   Tooltip,
@@ -26,9 +29,15 @@ import { WorkspaceDrawer } from "@/components/WorkspaceDrawer";
 import { useMultiSearch } from "@/hooks/useMultiSearch";
 import { resolveEffectiveAccent } from "@/lib/brand";
 import type { CommandAction, SettingsTab, WorkspaceTab } from "@/lib/commands";
-import { getZenQuote } from "@/lib/quotes";
+import {
+  fetchAndCacheQuote,
+  parseCustomQuotes,
+  pickQuoteOnLoad,
+  type QuoteItem,
+} from "@/lib/quotes";
 import type { SearchEngine } from "@/lib/types";
 import { displayShortcut, matchesShortcut } from "@/lib/utils";
+import { fetchWidgetWeather, type WeatherSnapshot } from "@/lib/weather";
 import type { Route } from "./+types/home";
 
 export function meta({}: Route.MetaArgs) {
@@ -72,7 +81,11 @@ export default function Home() {
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("notes");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("appearance");
+  const [guideOpen, setGuideOpen] = useState(false);
   const [zenSearchOpen, setZenSearchOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [activeQuote, setActiveQuote] = useState<QuoteItem | null>(null);
+  const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [blockedTargets, setBlockedTargets] = useState<
     { label: string; url: string }[]
   >([]);
@@ -99,6 +112,32 @@ export default function Home() {
       case "set-radius":
         ms.updateSettings({ borderRadius: action.px });
         toast(`Corner radius: ${action.label} (${action.px}px)`);
+        return;
+      case "set-quote-source": {
+        ms.updateSettings({ quoteSource: action.source });
+        const next = pickQuoteOnLoad(
+          action.source,
+          parseCustomQuotes(ms.settings.zenCustomQuote),
+          activeQuote?.text,
+        );
+        setActiveQuote(next);
+        toast(
+          `Quotes: ${action.source === "naval" ? "Only Naval Ravikant" : action.source === "custom" ? "Custom list" : "Mixed"}`,
+        );
+        return;
+      }
+      case "next-quote": {
+        const next = pickQuoteOnLoad(
+          ms.settings.quoteSource,
+          parseCustomQuotes(ms.settings.zenCustomQuote),
+          activeQuote?.text,
+        );
+        setActiveQuote(next);
+        toast("Showing a new quote");
+        return;
+      }
+      case "open-guide":
+        setGuideOpen(true);
         return;
       case "set-wallpaper":
         ms.updateWallpaper(action.theme, {
@@ -162,10 +201,37 @@ export default function Home() {
     (ms.settings.zenMode &&
       (ms.settings.zenShowClock || ms.settings.zenShowDate));
   const now = useClock(clockNeeded, ms.settings.showSeconds);
-  const zenQuote = useMemo(
-    () => getZenQuote(ms.settings.zenCustomQuote),
-    [ms.settings.zenCustomQuote],
-  );
+
+  // Pick a fresh quote on every client load (and fetch/cache a new API quote for 7 days in mixed mode)
+  useEffect(() => {
+    if (!ms.hydrated) return;
+    const customList = parseCustomQuotes(ms.settings.zenCustomQuote);
+    setActiveQuote((prev) =>
+      pickQuoteOnLoad(ms.settings.quoteSource, customList, prev?.text),
+    );
+    if (ms.settings.quoteSource === "mixed") {
+      void fetchAndCacheQuote();
+    }
+  }, [ms.hydrated, ms.settings.quoteSource, ms.settings.zenCustomQuote]);
+
+  // Minimal configurable Weather Widget (city name or lat, lon)
+  useEffect(() => {
+    if (!ms.hydrated || !ms.settings.showWeatherWidget) {
+      setWeather(null);
+      return;
+    }
+    const loc = ms.settings.weatherLocation?.trim();
+    if (!loc) return;
+    const controller = new AbortController();
+    void fetchWidgetWeather(loc, controller.signal)
+      .then((snap) => {
+        if (!controller.signal.aborted && snap) setWeather(snap);
+      })
+      .catch(() => {
+        // Silently keep last weather snapshot if offline
+      });
+    return () => controller.abort();
+  }, [ms.hydrated, ms.settings.showWeatherWidget, ms.settings.weatherLocation]);
 
   const pinnedEngines = useMemo(
     () => ms.engines.filter((e) => e.pinned).slice(0, 8),
@@ -230,7 +296,11 @@ export default function Home() {
           target.isContentEditable);
 
       const anyDialogOpen =
-        allEnginesOpen || editorOpen || workspaceOpen || settingsOpen;
+        allEnginesOpen ||
+        editorOpen ||
+        workspaceOpen ||
+        settingsOpen ||
+        guideOpen;
 
       const sc = settings.shortcuts;
 
@@ -346,6 +416,7 @@ export default function Home() {
     editorOpen,
     workspaceOpen,
     settingsOpen,
+    guideOpen,
     settings.zenMode,
     zenSearchOpen,
   ]);
@@ -392,7 +463,7 @@ export default function Home() {
             : "relative z-20 flex items-center justify-between px-4 py-3.5 transition-opacity duration-300 sm:px-7"
         }
       >
-        <div className="min-h-[20px]">
+        <div className="flex min-h-[20px] items-center gap-3">
           {!zenResting && ms.settings.showClock && now && (
             <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground tabular-nums select-none">
               <span className={theme === "terminal" ? "text-accent" : ""}>
@@ -402,9 +473,33 @@ export default function Home() {
               <span className="hidden sm:inline">{formattedDate}</span>
             </span>
           )}
+          {!zenResting && ms.settings.showWeatherWidget && weather && (
+            <span
+              title={`${weather.location}: ${weather.condition}, feels like ${weather.feelsLikeC}°C, humidity ${weather.humidity}%, wind ${weather.windKmh} km/h`}
+              className="inline-flex items-center gap-1.5 rounded-chip bg-surface px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums shadow-[0_0_0_1px_var(--border)] select-none"
+            >
+              <CloudSun className="h-3.5 w-3.5 text-accent" />
+              <span className="text-foreground">{weather.temperatureC}°C</span>
+              <span className="hidden sm:inline">{weather.location}</span>
+            </span>
+          )}
         </div>
 
         <nav className="flex items-center gap-1" aria-label="Primary actions">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                aria-label="Open guide and glossary"
+                className="ms-btn flex h-10 items-center gap-1.5 rounded-inner px-2.5 text-xs font-medium text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span className="hidden sm:inline">Guide</span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Guide &amp; glossary</TooltipContent>
+          </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <button
@@ -514,9 +609,26 @@ export default function Home() {
                   {formattedDate}
                 </p>
               )}
-              {ms.settings.zenShowQuote && (
-                <p className="mt-4 max-w-lg text-sm italic text-muted-foreground/90 sm:text-base">
-                  “{zenQuote}”
+              {ms.settings.zenShowQuote && activeQuote && (
+                <div className="mt-4 flex max-w-lg flex-col items-center gap-1.5">
+                  <p className="text-sm italic text-muted-foreground/95 sm:text-base">
+                    “{activeQuote.text}”
+                  </p>
+                  {activeQuote.author && (
+                    <span className="text-[11px] font-medium tracking-wide text-subtle">
+                      — {activeQuote.author}
+                    </span>
+                  )}
+                </div>
+              )}
+              {ms.settings.showWeatherWidget && weather && (
+                <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                  <CloudSun className="h-3.5 w-3.5 text-accent" />
+                  <span>{weather.temperatureC}°C</span>
+                  <span className="opacity-40">·</span>
+                  <span>{weather.condition}</span>
+                  <span className="opacity-40">·</span>
+                  <span>{weather.location}</span>
                 </p>
               )}
             </motion.div>
@@ -581,6 +693,7 @@ export default function Home() {
                   }}
                   onRunCommand={handleRunCommand}
                   onPopupBlocked={setBlockedTargets}
+                  onDropdownOpenChange={setDropdownOpen}
                   autoFocus={ms.settings.zenMode && zenSearchOpen}
                   onDismissZen={() => {
                     if (ms.settings.zenMode) setZenSearchOpen(false);
@@ -588,11 +701,18 @@ export default function Home() {
                 />
               </div>
 
-              {/* Pinned Quick Dock */}
+              {/* Pinned Quick Dock (smoothly hides behind dropdown when options are open) */}
               {!ms.settings.zenMode &&
                 ms.settings.showPinnedDock &&
                 pinnedEngines.length > 0 && (
-                  <div className="mt-7 flex max-w-[700px] flex-wrap items-center justify-center gap-2">
+                  <div
+                    aria-hidden={dropdownOpen}
+                    className={
+                      dropdownOpen
+                        ? "pointer-events-none mt-7 flex max-w-[700px] flex-wrap items-center justify-center gap-2 opacity-0 transition-opacity duration-150"
+                        : "mt-7 flex max-w-[700px] flex-wrap items-center justify-center gap-2 opacity-100 transition-opacity duration-150"
+                    }
+                  >
                     {pinnedEngines.map((engine) => (
                       <button
                         key={engine.id}
@@ -820,6 +940,25 @@ export default function Home() {
         onImportJson={ms.importDataJson}
         onClearFaviconCache={ms.clearFaviconCache}
         onResetAllData={ms.resetAllData}
+      />
+
+      <GuideDialog
+        open={guideOpen}
+        onOpenChange={setGuideOpen}
+        accentColor={effectiveAccent}
+        borderRadius={ms.settings.borderRadius}
+        onTryExample={(example) => {
+          setSelectedIds([]);
+          setRawInput(example);
+          if (ms.settings.zenMode) setZenSearchOpen(true);
+          window.setTimeout(() => {
+            const el = inputRef.current;
+            if (!el) return;
+            el.focus({ preventScroll: true });
+            const end = el.value.length;
+            el.setSelectionRange(end, end);
+          }, 30);
+        }}
       />
     </div>
   );
