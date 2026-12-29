@@ -95,7 +95,7 @@ export function EngineIcon({
 
   const sizeClass =
     size === "sm"
-      ? "h-[17px] w-[17px] text-[9px] rounded-[4px]"
+      ? "h-4.25 w-4.25 text-[9px] rounded-sm"
       : size === "lg"
         ? "h-7 w-7 text-xs rounded-[7px]"
         : "h-5 w-5 text-[10px] rounded-[5px]";

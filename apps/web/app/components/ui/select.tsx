@@ -73,7 +73,7 @@ function SelectContent({
       <SelectPrimitive.Content
         position={position}
         className={cn(
-          "ms-surface-elevated ms-dropdown-shell relative z-60 max-h-72 min-w-[8rem] overflow-hidden border border-border-strong bg-surface-solid text-foreground shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          "ms-surface-elevated ms-dropdown-shell relative z-60 max-h-72 min-w-32 overflow-hidden border border-border-strong bg-surface-solid text-foreground shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,
@@ -85,7 +85,7 @@ function SelectContent({
           className={cn(
             "ms-scroll p-1",
             position === "popper" &&
-              "w-full min-w-[var(--radix-select-trigger-width)]",
+              "w-full min-w-(--radix-select-trigger-width)",
           )}
         >
           {children}
@@ -119,7 +119,7 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex w-full cursor-pointer select-none items-center rounded-chip py-1.5 pl-8 pr-2.5 text-sm outline-none data-[highlighted]:bg-surface-active data-[highlighted]:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex w-full cursor-pointer select-none items-center rounded-chip py-1.5 pl-8 pr-2.5 text-sm outline-none data-highlighted:bg-surface-active data-highlighted:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
         className,
       )}
       {...props}

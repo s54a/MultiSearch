@@ -16,7 +16,7 @@ function TooltipContent({
       <TooltipPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          "ms-surface-elevated z-[60] rounded-chip px-2.5 py-1.5 text-xs font-medium text-foreground shadow-[0_8px_24px_rgba(0,0,0,0.35),0_0_0_1px_var(--border-strong)]",
+          "ms-surface-elevated z-60 rounded-chip px-2.5 py-1.5 text-xs font-medium text-foreground shadow-[0_8px_24px_rgba(0,0,0,0.35),0_0_0_1px_var(--border-strong)]",
           className,
         )}
         {...props}

@@ -262,7 +262,7 @@ export function AllEnginesDialog({
                         onClick={() => toggleSelected(engine.id)}
                         aria-label={`Select ${engine.name}`}
                         className={cn(
-                          "ms-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px]",
+                          "ms-btn flex h-6 w-6 shrink-0 items-center justify-center rounded-md",
                           isSelected
                             ? "bg-accent text-accent-foreground"
                             : "bg-surface-solid text-transparent shadow-[0_0_0_1px_var(--border-strong)] hover:text-muted-foreground",
