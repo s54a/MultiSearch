@@ -124,3 +124,32 @@ export async function fetchWidgetWeather(
   weatherCache.set(key, snapshot);
   return snapshot;
 }
+
+export type WeatherClickTarget =
+  "google" | "accuweather" | "weather.com" | "open-meteo" | "custom";
+
+export function buildWeatherClickUrl(
+  target: WeatherClickTarget,
+  location: string,
+  customTemplate?: string,
+): string {
+  const cleanLoc = location.trim() || "weather";
+  const encoded = encodeURIComponent(cleanLoc);
+  switch (target) {
+    case "accuweather":
+      return `https://www.accuweather.com/en/search-locations?query=${encoded}`;
+    case "weather.com":
+      return `https://weather.com/search/enhancedlocalsearch?where=${encoded}`;
+    case "open-meteo":
+      return "https://open-meteo.com/";
+    case "custom": {
+      const tpl = customTemplate?.trim();
+      if (!tpl) {
+        return `https://www.google.com/search?q=weather+${encoded}`;
+      }
+      return tpl.replace(/%s/g, encoded).replace(/\{location\}/gi, encoded);
+    }
+    default:
+      return `https://www.google.com/search?q=weather+${encoded}`;
+  }
+}

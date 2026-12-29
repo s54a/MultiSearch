@@ -37,7 +37,11 @@ import {
 } from "@/lib/quotes";
 import type { SearchEngine } from "@/lib/types";
 import { displayShortcut, matchesShortcut } from "@/lib/utils";
-import { fetchWidgetWeather, type WeatherSnapshot } from "@/lib/weather";
+import {
+  buildWeatherClickUrl,
+  fetchWidgetWeather,
+  type WeatherSnapshot,
+} from "@/lib/weather";
 import type { Route } from "./+types/home";
 
 export function meta({}: Route.MetaArgs) {
@@ -477,14 +481,21 @@ export default function Home() {
             </span>
           )}
           {!zenResting && ms.settings.showWeatherWidget && weather && (
-            <span
-              title={`${weather.location}: ${weather.condition}, feels like ${weather.feelsLikeC}°C, humidity ${weather.humidity}%, wind ${weather.windKmh} km/h`}
-              className="inline-flex items-center gap-1.5 rounded-chip bg-surface px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums shadow-[0_0_0_1px_var(--border)] select-none"
+            <a
+              href={buildWeatherClickUrl(
+                ms.settings.weatherClickTarget,
+                weather.location || ms.settings.weatherLocation,
+                ms.settings.weatherCustomUrl,
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={`${weather.location}: ${weather.condition}, feels like ${weather.feelsLikeC}°C, humidity ${weather.humidity}%, wind ${weather.windKmh} km/h — Click for forecast`}
+              className="ms-btn inline-flex items-center gap-1.5 rounded-chip bg-surface px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums shadow-[0_0_0_1px_var(--border)] select-none hover:bg-surface-hover hover:text-foreground"
             >
               <CloudSun className="h-3.5 w-3.5 text-accent" />
               <span className="text-foreground">{weather.temperatureC}°C</span>
               <span className="hidden sm:inline">{weather.location}</span>
-            </span>
+            </a>
           )}
         </div>
 
@@ -625,14 +636,24 @@ export default function Home() {
                 </div>
               )}
               {ms.settings.showWeatherWidget && weather && (
-                <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+                <a
+                  href={buildWeatherClickUrl(
+                    ms.settings.weatherClickTarget,
+                    weather.location || ms.settings.weatherLocation,
+                    ms.settings.weatherCustomUrl,
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Click for full forecast"
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums transition-colors hover:text-foreground"
+                >
                   <CloudSun className="h-3.5 w-3.5 text-accent" />
                   <span>{weather.temperatureC}°C</span>
                   <span className="opacity-40">·</span>
                   <span>{weather.condition}</span>
                   <span className="opacity-40">·</span>
                   <span>{weather.location}</span>
-                </p>
+                </a>
               )}
             </motion.div>
           ) : (

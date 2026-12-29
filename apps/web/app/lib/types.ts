@@ -162,6 +162,9 @@ export interface AppSettings {
   /** Optional Weather Widget (city name or "lat, lon") */
   showWeatherWidget: boolean;
   weatherLocation: string;
+  weatherClickTarget:
+    "google" | "accuweather" | "weather.com" | "open-meteo" | "custom";
+  weatherCustomUrl: string;
   /** Unsplash API settings (client Access Key saved locally) */
   unsplashAccessKey: string;
   unsplashCategory: string;

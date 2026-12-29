@@ -53,6 +53,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   zenCustomQuote: "",
   showWeatherWidget: false,
   weatherLocation: "Bengaluru",
+  weatherClickTarget: "google",
+  weatherCustomUrl: "",
   unsplashAccessKey: "",
   unsplashCategory: "minimal",
   unsplashAutoRefresh: false,

@@ -28,6 +28,7 @@ import type {
   ThemeWallpaper,
 } from "@/lib/types";
 import { getEffectiveUnsplashKey } from "@/lib/unsplash";
+import type { WeatherClickTarget } from "@/lib/weather";
 import { cn, displayShortcut, normalizeShortcutKey } from "@/lib/utils";
 import { UNSPLASH_CATEGORIES, WALLPAPER_PRESETS } from "@/lib/wallpapers";
 import { BrandMark } from "./BrandMark";
@@ -474,7 +475,7 @@ export function SettingsDialog({
                 />
               </div>
               {settings.showWeatherWidget && (
-                <div className="mt-3 border-t border-border pt-3">
+                <div className="mt-3 flex flex-col gap-2.5 border-t border-border pt-3">
                   <Input
                     value={settings.weatherLocation}
                     onChange={(e) =>
@@ -483,6 +484,43 @@ export function SettingsDialog({
                     placeholder="City name or coordinates (e.g. Bengaluru or 12.97, 77.59)"
                     className="h-8 text-xs"
                   />
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      On click, open
+                    </span>
+                    <Select
+                      value={settings.weatherClickTarget}
+                      onValueChange={(value) =>
+                        onUpdateSettings({
+                          weatherClickTarget: value as WeatherClickTarget,
+                        })
+                      }
+                    >
+                      <SelectTrigger
+                        aria-label="Weather click destination"
+                        className="h-8 w-[190px] text-xs"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="google">Google Weather</SelectItem>
+                        <SelectItem value="accuweather">AccuWeather</SelectItem>
+                        <SelectItem value="weather.com">Weather.com</SelectItem>
+                        <SelectItem value="open-meteo">Open-Meteo</SelectItem>
+                        <SelectItem value="custom">Custom URL</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {settings.weatherClickTarget === "custom" && (
+                    <Input
+                      value={settings.weatherCustomUrl}
+                      onChange={(e) =>
+                        onUpdateSettings({ weatherCustomUrl: e.target.value })
+                      }
+                      placeholder="https://wttr.in/%s or {location} template"
+                      className="h-8 font-mono text-xs"
+                    />
+                  )}
                 </div>
               )}
             </div>
