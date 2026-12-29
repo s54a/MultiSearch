@@ -176,7 +176,7 @@ export function SettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h-[min(84vh,680px)] w-[min(94vw,700px)]">
+      <DialogContent className="h-[min(92vh,880px)] w-[min(96vw,1060px)]">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <BrandMark
@@ -195,14 +195,34 @@ export function SettingsDialog({
         <Tabs
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as SettingsTab)}
-          className="flex min-h-0 flex-1 flex-col"
+          className="flex min-h-0 flex-1 flex-col md:flex-row"
         >
-          <div className="border-b border-border px-6 py-3">
-            <TabsList className="w-full justify-start overflow-x-auto">
-              <TabsTrigger value="general">General</TabsTrigger>
-              <TabsTrigger value="appearance">Appearance</TabsTrigger>
-              <TabsTrigger value="shortcuts">Shortcuts</TabsTrigger>
-              <TabsTrigger value="data">Data & Backup</TabsTrigger>
+          <div className="shrink-0 border-b border-border px-6 py-3 md:w-[210px] md:border-b-0 md:border-r md:px-4 md:py-5">
+            <TabsList className="w-full justify-start overflow-x-auto bg-transparent p-0 shadow-none md:flex-col md:items-stretch md:gap-1">
+              <TabsTrigger
+                value="general"
+                className="justify-start px-3 py-2 text-sm data-[state=active]:bg-accent-soft data-[state=active]:text-accent data-[state=active]:shadow-none"
+              >
+                General
+              </TabsTrigger>
+              <TabsTrigger
+                value="appearance"
+                className="justify-start px-3 py-2 text-sm data-[state=active]:bg-accent-soft data-[state=active]:text-accent data-[state=active]:shadow-none"
+              >
+                Appearance
+              </TabsTrigger>
+              <TabsTrigger
+                value="shortcuts"
+                className="justify-start px-3 py-2 text-sm data-[state=active]:bg-accent-soft data-[state=active]:text-accent data-[state=active]:shadow-none"
+              >
+                Shortcuts
+              </TabsTrigger>
+              <TabsTrigger
+                value="data"
+                className="justify-start px-3 py-2 text-sm data-[state=active]:bg-accent-soft data-[state=active]:text-accent data-[state=active]:shadow-none"
+              >
+                Data &amp; Backup
+              </TabsTrigger>
             </TabsList>
           </div>
 
