@@ -1,0 +1,540 @@
+import {
+  Grid2x2,
+  Moon,
+  NotebookPen,
+  Settings,
+  Sun,
+  Terminal,
+  X,
+} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AllEnginesDialog } from "@/components/AllEnginesDialog";
+import { CommandBar } from "@/components/CommandBar";
+import { EngineEditorDialog } from "@/components/EngineEditorDialog";
+import { EngineIcon } from "@/components/EngineIcon";
+import { SettingsDialog } from "@/components/SettingsDialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { WallpaperBackdrop } from "@/components/WallpaperBackdrop";
+import { WorkspaceDrawer } from "@/components/WorkspaceDrawer";
+import { useMultiSearch } from "@/hooks/useMultiSearch";
+import type { SearchEngine } from "@/lib/types";
+import { displayShortcut, matchesShortcut } from "@/lib/utils";
+import type { Route } from "./+types/home";
+
+export function meta({}: Route.MetaArgs) {
+  return [
+    { title: "MultiSearch" },
+    {
+      name: "description",
+      content:
+        "Fast, keyboard-first multi-engine search launcher with custom URL templates, fuzzy matching, quick notes, bookmarks, and history.",
+    },
+  ];
+}
+
+function useClock(enabled: boolean) {
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    setNow(new Date());
+    const timer = window.setInterval(() => setNow(new Date()), 1000 * 15);
+    return () => window.clearInterval(timer);
+  }, [enabled]);
+
+  return now;
+}
+
+export default function Home() {
+  const ms = useMultiSearch();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [rawInput, setRawInput] = useState("");
+  const [multiPickerOpen, setMultiPickerOpen] = useState(false);
+
+  const [allEnginesOpen, setAllEnginesOpen] = useState(false);
+  const [allEnginesInitialQuery, setAllEnginesInitialQuery] = useState("");
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingEngine, setEditingEngine] = useState<SearchEngine | null>(null);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [blockedTargets, setBlockedTargets] = useState<
+    { label: string; url: string }[]
+  >([]);
+
+  const now = useClock(ms.settings.showClock);
+
+  const pinnedEngines = useMemo(
+    () => ms.engines.filter((e) => e.pinned).slice(0, 8),
+    [ms.engines],
+  );
+
+  const focusCommandBar = () => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.select();
+  };
+
+  const applyDraft = (engineIds: string[], query: string) => {
+    setSelectedIds(Array.from(new Set(engineIds)));
+    setRawInput(query);
+    setMultiPickerOpen(false);
+    window.setTimeout(() => focusCommandBar(), 20);
+  };
+
+  const { sharedDraft, engines, clearSharedDraft, settings, cycleTheme } = ms;
+
+  // Hydrate command bar from shareable URL query (?e=...&q=...)
+  useEffect(() => {
+    if (!sharedDraft) return;
+    const resolvedIds = sharedDraft.engineIds
+      .map(
+        (id) =>
+          engines.find(
+            (e) => e.id === id || e.shortcut.toLowerCase() === id.toLowerCase(),
+          )?.id,
+      )
+      .filter((id): id is string => Boolean(id));
+    setSelectedIds(Array.from(new Set(resolvedIds)));
+    setRawInput(sharedDraft.query);
+    clearSharedDraft();
+    window.setTimeout(() => focusCommandBar(), 60);
+  }, [sharedDraft, engines, clearSharedDraft]);
+
+  // Capture-phase global shortcuts so "/" and Ctrl+K / Cmd+K always focus the bar
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const inInput =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      const anyDialogOpen =
+        allEnginesOpen || editorOpen || workspaceOpen || settingsOpen;
+
+      const sc = settings.shortcuts;
+
+      // Always intercept Ctrl+K / Cmd+K in capture phase (prevents browser omnibox hijack)
+      const isCtrlOrCmdK =
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "k";
+
+      if (isCtrlOrCmdK || matchesShortcut(event, sc.focusSearchAlt)) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!anyDialogOpen) focusCommandBar();
+        return;
+      }
+
+      // "/" focuses search bar whenever not typing inside another text input
+      if (
+        (event.key === "/" &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey) ||
+        matchesShortcut(event, sc.focusSearch)
+      ) {
+        if (!inInput && !anyDialogOpen) {
+          event.preventDefault();
+          focusCommandBar();
+        }
+        return;
+      }
+
+      if (matchesShortcut(event, sc.toggleMultiPicker) && !anyDialogOpen) {
+        event.preventDefault();
+        setMultiPickerOpen((prev) => !prev);
+        focusCommandBar();
+        return;
+      }
+
+      if (matchesShortcut(event, sc.openAllEngines)) {
+        event.preventDefault();
+        setAllEnginesInitialQuery("");
+        setAllEnginesOpen((prev) => !prev);
+        return;
+      }
+
+      if (matchesShortcut(event, sc.openWorkspace)) {
+        event.preventDefault();
+        setWorkspaceOpen((prev) => !prev);
+        return;
+      }
+
+      if (matchesShortcut(event, sc.openSettings)) {
+        event.preventDefault();
+        setSettingsOpen((prev) => !prev);
+        return;
+      }
+
+      if (matchesShortcut(event, sc.cycleTheme)) {
+        event.preventDefault();
+        cycleTheme();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+    return () =>
+      window.removeEventListener("keydown", onKeyDown, { capture: true });
+  }, [
+    settings.shortcuts,
+    cycleTheme,
+    allEnginesOpen,
+    editorOpen,
+    workspaceOpen,
+    settingsOpen,
+  ]);
+
+  const theme = ms.settings.theme;
+  const activeWallpaper = ms.settings.wallpapers[theme];
+  const ThemeIcon =
+    theme === "light" ? Sun : theme === "terminal" ? Terminal : Moon;
+
+  const formattedTime = now
+    ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "";
+  const formattedDate = now
+    ? now.toLocaleDateString([], {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      })
+    : "";
+
+  return (
+    <div className="relative flex min-h-screen flex-col overflow-x-clip text-foreground">
+      <WallpaperBackdrop
+        theme={theme}
+        wallpaper={activeWallpaper}
+        uploadUrl={ms.uploadUrls[theme]}
+      />
+
+      {/* Ultra-quiet top chrome: subtle clock left, icon tools right */}
+      <header className="relative z-20 flex items-center justify-between px-4 py-3.5 sm:px-7">
+        <div className="min-h-[20px]">
+          {ms.settings.showClock && now && (
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground tabular-nums select-none">
+              <span className={theme === "terminal" ? "text-accent" : ""}>
+                {formattedTime}
+              </span>
+              <span className="opacity-40">·</span>
+              <span className="hidden sm:inline">{formattedDate}</span>
+            </span>
+          )}
+        </div>
+
+        <nav className="flex items-center gap-1" aria-label="Primary actions">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => {
+                  setAllEnginesInitialQuery("");
+                  setAllEnginesOpen(true);
+                }}
+                aria-label="Browse all engines"
+                className="ms-btn flex h-10 items-center gap-2 rounded-inner px-3 text-xs font-medium text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              >
+                <Grid2x2 className="h-4 w-4" />
+                <span className="hidden sm:inline">Engines</span>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>
+              All engines (
+              {displayShortcut(ms.settings.shortcuts.openAllEngines)})
+            </TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => setWorkspaceOpen(true)}
+                aria-label="Open notes, bookmarks, and history"
+                className="ms-btn relative flex h-10 w-10 items-center justify-center rounded-inner text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              >
+                <NotebookPen className="h-4 w-4" />
+                {ms.notes.length > 0 && (
+                  <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent" />
+                )}
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>
+              Notes &amp; saved (
+              {displayShortcut(ms.settings.shortcuts.openWorkspace)})
+            </TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={ms.cycleTheme}
+                aria-label={`Switch theme (current: ${theme})`}
+                className="ms-btn flex h-10 w-10 items-center justify-center rounded-inner text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              >
+                <ThemeIcon className="h-4 w-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>
+              Theme: {theme} (
+              {displayShortcut(ms.settings.shortcuts.cycleTheme)})
+            </TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Open settings"
+                className="ms-btn flex h-10 w-10 items-center justify-center rounded-inner text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+              >
+                <Settings className="h-4 w-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>
+              Settings ({displayShortcut(ms.settings.shortcuts.openSettings)})
+            </TooltipContent>
+          </Tooltip>
+        </nav>
+      </header>
+
+      {/* Center Stage: Big Centered MultiSearch Title + Always-Visible Search Bar */}
+      <main className="relative z-10 flex flex-1 flex-col items-center px-4 pb-20 pt-[14vh] sm:pt-[18vh]">
+        <h1
+          className={
+            theme === "terminal"
+              ? "mb-7 select-none text-center font-mono text-4xl font-semibold tracking-tight text-accent sm:text-6xl"
+              : "mb-7 select-none text-center text-5xl font-bold tracking-[-0.04em] text-foreground sm:text-7xl"
+          }
+        >
+          {theme === "terminal" ? (
+            <>
+              &gt; MULTISEARCH
+              <span className="ms-cursor" aria-hidden="true" />
+            </>
+          ) : (
+            "MultiSearch"
+          )}
+        </h1>
+
+        <div className="w-full">
+          <CommandBar
+            inputRef={inputRef}
+            selectedIds={selectedIds}
+            onSelectedIdsChange={setSelectedIds}
+            rawInput={rawInput}
+            onRawInputChange={setRawInput}
+            multiPickerOpen={multiPickerOpen}
+            onMultiPickerOpenChange={setMultiPickerOpen}
+            engines={ms.engines}
+            defaultEngine={ms.defaultEngine}
+            settings={ms.settings}
+            history={ms.history}
+            bookmarks={ms.bookmarks}
+            notes={ms.notes}
+            presets={ms.presets}
+            onRecordSearch={ms.recordSearch}
+            onAddNote={ms.addNote}
+            onAddBookmark={ms.addBookmark}
+            onSavePreset={ms.savePreset}
+            onOpenAllEngines={(q) => {
+              setAllEnginesInitialQuery(q);
+              setAllEnginesOpen(true);
+            }}
+            onPopupBlocked={setBlockedTargets}
+          />
+        </div>
+
+        {/* Pinned Quick Dock */}
+        {ms.settings.showPinnedDock && pinnedEngines.length > 0 && (
+          <div className="mt-7 flex max-w-[700px] flex-wrap items-center justify-center gap-2">
+            {pinnedEngines.map((engine) => (
+              <button
+                key={engine.id}
+                type="button"
+                onClick={() => applyDraft([engine.id], "")}
+                title={`Search on ${engine.name} (${engine.shortcut})`}
+                className="ms-surface ms-btn inline-flex h-9 items-center gap-2 rounded-inner px-3 text-xs font-medium text-foreground shadow-[0_6px_18px_-8px_rgba(0,0,0,0.45),0_0_0_1px_var(--border)] hover:shadow-[0_8px_22px_-8px_rgba(0,0,0,0.5),0_0_0_1px_var(--border-strong)]"
+              >
+                <EngineIcon
+                  name={engine.name}
+                  url={engine.url}
+                  iconUrl={engine.iconUrl}
+                  cacheLocally={ms.settings.cacheFaviconsLocally}
+                  size="sm"
+                />
+                <span>{engine.name}</span>
+                <span className="font-mono text-[10px] text-subtle">
+                  {engine.shortcut}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Popup-blocker fallback banner */}
+        <AnimatePresence>
+          {blockedTargets.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              className="ms-surface-elevated ms-dropdown-shell mt-6 w-full max-w-[540px] p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-accent">
+                    Browser blocked {blockedTargets.length} extra tab
+                    {blockedTargets.length === 1 ? "" : "s"}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Allow pop-ups once for this site to open multi-engine
+                    searches together, or click below:
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBlockedTargets([])}
+                  aria-label="Dismiss popup notice"
+                  className="ms-btn flex h-7 w-7 items-center justify-center rounded-chip text-muted-foreground hover:bg-surface-hover"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {blockedTargets.map((target) => (
+                  <a
+                    key={target.url}
+                    href={target.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ms-btn inline-flex items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent hover:opacity-85"
+                  >
+                    Open {target.label}
+                  </a>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
+
+      {/* Bottom quiet shortcut hint / Terminal status line */}
+      <footer className="relative z-10 flex items-center justify-between px-4 py-3 text-[11px] text-subtle sm:px-7">
+        {theme === "terminal" ? (
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-2 font-mono text-[11px] text-muted-foreground">
+            <span>
+              [THEME: TERMINAL] [ENGINES: {ms.engines.length}] [DEFAULT:{" "}
+              {ms.defaultEngine.shortcut.toUpperCase()}]
+            </span>
+            <span>
+              [{displayShortcut(ms.settings.shortcuts.focusSearch)}] FOCUS · [
+              {displayShortcut(ms.settings.shortcuts.toggleMultiPicker)}] MULTI
+              · [{displayShortcut(ms.settings.shortcuts.openAllEngines)}] INDEX
+            </span>
+          </div>
+        ) : (
+          <>
+            <span className="hidden sm:inline">
+              Press{" "}
+              <kbd className="ms-kbd">
+                {displayShortcut(ms.settings.shortcuts.focusSearch)}
+              </kbd>{" "}
+              or{" "}
+              <kbd className="ms-kbd">
+                {displayShortcut(ms.settings.shortcuts.focusSearchAlt)}
+              </kbd>{" "}
+              to search · <kbd className="ms-kbd">@</kbd> for all engines
+            </span>
+            <span className="ml-auto tabular-nums">
+              {ms.engines.length} engines · local-first
+            </span>
+          </>
+        )}
+      </footer>
+
+      {/* Dialogs & Panels */}
+      <AllEnginesDialog
+        open={allEnginesOpen}
+        onOpenChange={setAllEnginesOpen}
+        engines={ms.engines}
+        defaultEngineId={ms.settings.defaultEngineId}
+        cacheFaviconsLocally={ms.settings.cacheFaviconsLocally}
+        initialQuery={allEnginesInitialQuery}
+        onSetDefault={(id) => ms.updateSettings({ defaultEngineId: id })}
+        onTogglePin={ms.togglePinEngine}
+        onAddNew={() => {
+          setEditingEngine(null);
+          setEditorOpen(true);
+        }}
+        onEdit={(engine) => {
+          setEditingEngine(engine);
+          setEditorOpen(true);
+        }}
+        onDelete={ms.deleteEngine}
+        onResetDefaults={ms.resetEngines}
+        onApplyToBar={applyDraft}
+        onRecordSearch={ms.recordSearch}
+        onPopupBlocked={setBlockedTargets}
+      />
+
+      <EngineEditorDialog
+        open={editorOpen}
+        onOpenChange={setEditorOpen}
+        editingEngine={editingEngine}
+        onSave={ms.saveEngine}
+      />
+
+      <WorkspaceDrawer
+        open={workspaceOpen}
+        onOpenChange={setWorkspaceOpen}
+        engines={ms.engines}
+        notes={ms.notes}
+        bookmarks={ms.bookmarks}
+        history={ms.history}
+        presets={ms.presets}
+        cacheFaviconsLocally={ms.settings.cacheFaviconsLocally}
+        onAddNote={ms.addNote}
+        onTogglePinNote={ms.togglePinNote}
+        onDeleteNote={ms.deleteNote}
+        onAddBookmark={ms.addBookmark}
+        onDeleteBookmark={ms.deleteBookmark}
+        onDeleteHistory={ms.deleteHistoryItem}
+        onClearHistory={ms.clearHistory}
+        onDeletePreset={ms.deletePreset}
+        onRunInBar={applyDraft}
+      />
+
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        settings={ms.settings}
+        engines={ms.engines}
+        onUpdateSettings={ms.updateSettings}
+        onSetTheme={ms.setTheme}
+        onUpdateWallpaper={ms.updateWallpaper}
+        onUploadWallpaper={ms.uploadWallpaperFile}
+        onClearUploadedWallpaper={ms.clearUploadedWallpaper}
+        onUpdateShortcut={ms.updateShortcut}
+        onExportJson={ms.exportDataJson}
+        onImportJson={ms.importDataJson}
+        onClearFaviconCache={ms.clearFaviconCache}
+        onResetAllData={ms.resetAllData}
+      />
+    </div>
+  );
+}
