@@ -1,4 +1,5 @@
 import { ArrowUpRight, BookOpen } from "lucide-react";
+
 import { BrandMark } from "./BrandMark";
 import {
   Dialog,
@@ -219,7 +220,7 @@ export function GuideDialog({
         <div className="ms-scroll flex flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
           {/* Shortcuts */}
           <section>
-            <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="mb-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Keyboard Shortcuts
             </h3>
             <div className="grid gap-1.5 sm:grid-cols-2">
@@ -243,7 +244,7 @@ export function GuideDialog({
 
           {/* Inline Prefixes */}
           <section>
-            <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="mb-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Quick Prefixes
             </h3>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -273,7 +274,7 @@ export function GuideDialog({
 
           {/* Built-in Commands */}
           <section>
-            <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="mb-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Built-in Commands
             </h3>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -303,7 +304,7 @@ export function GuideDialog({
 
           {/* Inline Utilities */}
           <section>
-            <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h3 className="mb-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Inline Utilities
             </h3>
             <p className="mb-2.5 text-[11px] text-subtle">

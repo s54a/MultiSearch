@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+
 import { getCachedFavicon, saveCachedFavicon } from "@/lib/idb";
 import { cn, extractDomain, monogramColor } from "@/lib/utils";
 

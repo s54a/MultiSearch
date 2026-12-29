@@ -1,6 +1,8 @@
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+
 import type { SearchEngine } from "@/lib/types";
+
 import { EngineIcon } from "../EngineIcon";
 
 interface EngineChipTrayProps {
@@ -33,7 +35,7 @@ export function MultiEngineChipTray({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.88 }}
                 transition={{ type: "spring", duration: 0.22, bounce: 0 }}
-                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft pl-1.5 pr-1 text-xs font-medium text-foreground shadow-[0_0_0_1px_var(--ring)]"
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft pr-1 pl-1.5 text-xs font-medium text-foreground shadow-[0_0_0_1px_var(--ring)]"
               >
                 <EngineIcon
                   name={engine.name}
@@ -53,7 +55,7 @@ export function MultiEngineChipTray({
                 </button>
               </motion.span>
             ))}
-            <span className="ml-auto hidden pr-1 text-[11px] font-medium tabular-nums text-subtle sm:inline">
+            <span className="ml-auto hidden pr-1 text-[11px] font-medium text-subtle tabular-nums sm:inline">
               {selectedEngines.length} engines
             </span>
           </div>
@@ -79,7 +81,7 @@ export function SingleEngineChip({
             animate={{ opacity: 1, scale: 1, x: 0 }}
             exit={{ opacity: 0, scale: 0.85, x: -4 }}
             transition={{ type: "spring", duration: 0.24, bounce: 0 }}
-            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft pl-1.5 pr-1 text-xs font-medium text-foreground shadow-[0_0_0_1px_var(--ring)]"
+            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft pr-1 pl-1.5 text-xs font-medium text-foreground shadow-[0_0_0_1px_var(--ring)]"
           >
             <EngineIcon
               name={engine.name}

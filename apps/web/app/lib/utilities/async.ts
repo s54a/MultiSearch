@@ -1,14 +1,14 @@
 import {
   CURRENCY_TTL_MS,
   DICTIONARY_TTL_MS,
-  IP_TTL_MS,
-  WEATHER_TTL_MS,
   fetchJson,
   getCached,
   getStoredFx,
+  IP_TTL_MS,
   isAbortError,
   setCached,
   setStoredFx,
+  WEATHER_TTL_MS,
 } from "./cache";
 import { formatNumber, stripTrailingZeros } from "./format";
 import type {
@@ -18,9 +18,9 @@ import type {
   DictionaryUtilityResult,
   FrankfurterResponse,
   IpApiResponse,
+  IpifyResponse,
   IpUtilityResult,
   IpWhoIsResponse,
-  IpifyResponse,
   OpenMeteoForecastResponse,
   OpenMeteoGeoResponse,
   UtilityMetaItem,

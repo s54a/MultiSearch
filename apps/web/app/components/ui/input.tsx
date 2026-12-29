@@ -1,4 +1,5 @@
 import type * as React from "react";
+
 import { cn } from "@/lib/utils";
 
 export function Input({
@@ -8,7 +9,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "h-9 w-full rounded-chip bg-muted px-3 text-sm text-foreground placeholder:text-subtle shadow-[0_0_0_1px_var(--border)] outline-none transition-[box-shadow,background-color] duration-150 focus:shadow-[0_0_0_1.5px_var(--accent)]",
+        "h-9 w-full rounded-chip bg-muted px-3 text-sm text-foreground shadow-[0_0_0_1px_var(--border)] transition-[box-shadow,background-color] duration-150 outline-none placeholder:text-subtle focus:shadow-[0_0_0_1.5px_var(--accent)]",
         className,
       )}
       {...props}

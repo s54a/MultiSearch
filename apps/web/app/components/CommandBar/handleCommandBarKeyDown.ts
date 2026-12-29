@@ -1,9 +1,11 @@
 import type { KeyboardEvent } from "react";
 import { toast } from "sonner";
+
 import type { CalcResult } from "@/lib/calc";
 import { matchEngines } from "@/lib/fuzzy";
 import type { SearchEngine } from "@/lib/types";
 import { isLikelyUrl } from "@/lib/utils";
+
 import type { CommandBarMode, DropdownItem } from "./types";
 
 interface HandleCommandBarKeyDownArgs {

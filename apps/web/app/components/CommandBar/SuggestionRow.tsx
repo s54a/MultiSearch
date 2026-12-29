@@ -8,8 +8,10 @@ import {
   Search,
   StickyNote,
 } from "lucide-react";
+
 import type { AppSettings, SearchEngine } from "@/lib/types";
 import { cn, formatRelativeTime } from "@/lib/utils";
+
 import { EngineIcon } from "../EngineIcon";
 import { CommandGlyph, HighlightedText } from "./CommandBarGlyphs";
 import type { CommandBarMode, DropdownItem } from "./types";
@@ -71,7 +73,7 @@ export function SuggestionRow({
         onClick={() => onExecute(item)}
         className={rowCls}
       >
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-chip bg-accent-soft font-mono text-[11px] font-semibold uppercase text-accent">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-chip bg-accent-soft font-mono text-[11px] font-semibold text-accent uppercase">
           {item.value}
         </span>
         <span className="min-w-0 flex-1 truncate font-medium">
@@ -202,7 +204,7 @@ export function SuggestionRow({
       >
         <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
-        <span className="shrink-0 text-[11px] tabular-nums text-subtle">
+        <span className="shrink-0 text-[11px] text-subtle tabular-nums">
           {formatRelativeTime(item.entry.timestamp)}
         </span>
       </button>

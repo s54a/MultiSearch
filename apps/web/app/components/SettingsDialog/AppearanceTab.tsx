@@ -1,12 +1,14 @@
 import { Moon, Sun, Terminal } from "lucide-react";
+
 import { ACCENT_SWATCHES, normalizeHex } from "@/lib/accent";
-import { RADIUS_PRESETS, clampBorderRadius } from "@/lib/radius";
+import { clampBorderRadius, RADIUS_PRESETS } from "@/lib/radius";
 import { cn } from "@/lib/utils";
+
 import { Input } from "../ui/input";
 import { Slider } from "../ui/slider";
 import { TabsContent } from "../ui/tabs";
-import { WallpaperSection } from "./WallpaperSection";
 import type { AppearanceTabProps } from "./types";
+import { WallpaperSection } from "./WallpaperSection";
 
 export function AppearanceTab({
   hexDraft,
@@ -22,7 +24,7 @@ export function AppearanceTab({
       className="ms-scroll flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5"
     >
       <div>
-        <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="mb-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           Active Theme
         </p>
         <div className="grid grid-cols-3 gap-2.5">
@@ -75,7 +77,7 @@ export function AppearanceTab({
       {/* Custom Accent Color Picker */}
       <div className="border-t border-border pt-4">
         <div className="mb-2.5 flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
             Accent Color
           </p>
           {settings.accentColor && (
@@ -152,7 +154,7 @@ export function AppearanceTab({
       <div className="border-t border-border pt-4">
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Corner Radius
             </p>
             <p className="text-[11px] text-subtle">

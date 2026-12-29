@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+
 import type { WorkspaceTab } from "@/lib/commands";
 import { launchTargets } from "@/lib/launcher";
 import type {
@@ -22,6 +23,7 @@ import type {
 } from "@/lib/types";
 import { buildEngineUrl } from "@/lib/url-builder";
 import { cn, formatRelativeTime } from "@/lib/utils";
+
 import { EngineIcon } from "./EngineIcon";
 import { Button } from "./ui/button";
 import {
@@ -168,7 +170,7 @@ export function WorkspaceDrawer({
                     key={note.id}
                     className="flex flex-col gap-2 rounded-inner bg-muted p-3 shadow-[0_0_0_1px_var(--border)]"
                   >
-                    <p className="whitespace-pre-wrap text-sm">
+                    <p className="text-sm whitespace-pre-wrap">
                       {note.content}
                     </p>
                     <div className="flex items-center justify-between text-[11px] text-subtle">

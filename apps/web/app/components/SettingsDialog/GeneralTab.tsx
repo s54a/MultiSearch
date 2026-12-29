@@ -1,5 +1,6 @@
 import type { QuoteSource } from "@/lib/quotes";
 import type { WeatherClickTarget } from "@/lib/weather";
+
 import { Input } from "../ui/input";
 import {
   Select,

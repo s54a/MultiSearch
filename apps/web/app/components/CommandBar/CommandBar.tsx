@@ -1,9 +1,11 @@
 import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+
 import { launchTargets } from "@/lib/launcher";
 import { buildShareUrl } from "@/lib/storage";
 import type { SearchEngine } from "@/lib/types";
 import { buildEngineUrl, parseQueryParams } from "@/lib/url-builder";
+
 import { CommandBarInputRow } from "./CommandBarInputRow";
 import { MultiEngineChipTray } from "./EngineChipTray";
 import { executeDropdownItem } from "./executeDropdownItem";

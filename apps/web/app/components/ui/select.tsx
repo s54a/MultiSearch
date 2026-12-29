@@ -1,6 +1,7 @@
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { type ComponentPropsWithoutRef } from "react";
+
 import { cn } from "@/lib/utils";
 
 const Select = SelectPrimitive.Root;
@@ -73,7 +74,7 @@ function SelectContent({
       <SelectPrimitive.Content
         position={position}
         className={cn(
-          "ms-surface-elevated ms-dropdown-shell relative z-60 max-h-72 min-w-32 overflow-hidden border border-border-strong bg-surface-solid text-foreground shadow-2xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          "ms-surface-elevated ms-dropdown-shell relative z-60 max-h-72 min-w-32 overflow-hidden border border-border-strong bg-surface-solid text-foreground shadow-2xl data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,
@@ -103,7 +104,7 @@ function SelectLabel({
   return (
     <SelectPrimitive.Label
       className={cn(
-        "px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground",
+        "px-2 py-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase",
         className,
       )}
       {...props}
@@ -119,7 +120,7 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex w-full cursor-pointer select-none items-center rounded-chip py-1.5 pl-8 pr-2.5 text-sm outline-none data-highlighted:bg-surface-active data-highlighted:text-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+        "relative flex w-full cursor-pointer items-center rounded-chip py-1.5 pr-2.5 pl-8 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-surface-active data-highlighted:text-foreground",
         className,
       )}
       {...props}

@@ -1,10 +1,10 @@
-import type { CachedQuote } from "./types";
 import {
   CUSTOM_QUOTE_INDEX_KEY,
-  QUOTES_CACHE_KEY,
   QUOTE_CACHE_MAX_ENTRIES,
   QUOTE_CACHE_TTL_MS,
+  QUOTES_CACHE_KEY,
 } from "./data";
+import type { CachedQuote } from "./types";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

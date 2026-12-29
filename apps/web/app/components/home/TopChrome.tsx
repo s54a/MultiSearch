@@ -8,6 +8,7 @@ import {
   Sun,
   Terminal,
 } from "lucide-react";
+
 import {
   Tooltip,
   TooltipContent,
@@ -65,7 +66,7 @@ export function TopChrome({
     <header
       className={
         zenResting
-          ? "relative z-20 flex items-center justify-between px-4 py-3.5 opacity-0 transition-opacity duration-300 hover:opacity-100 focus-within:opacity-100 sm:px-7"
+          ? "relative z-20 flex items-center justify-between px-4 py-3.5 opacity-0 transition-opacity duration-300 focus-within:opacity-100 hover:opacity-100 sm:px-7"
           : "relative z-20 flex items-center justify-between px-4 py-3.5 transition-opacity duration-300 sm:px-7"
       }
     >
@@ -140,7 +141,7 @@ export function TopChrome({
             >
               <NotebookPen className="h-4 w-4" />
               {notesCount > 0 && (
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent" />
+                <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-accent" />
               )}
             </button>
           </TooltipTrigger>

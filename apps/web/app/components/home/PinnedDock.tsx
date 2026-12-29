@@ -74,7 +74,7 @@ export function PinnedDock({
               : "mt-8 max-w-lg text-center opacity-100 transition-opacity duration-150 hover:opacity-90"
           }
         >
-          <p className="text-xs italic text-muted-foreground/85 sm:text-sm">
+          <p className="text-xs text-muted-foreground/85 italic sm:text-sm">
             “{activeQuote.text}”
           </p>
           {activeQuote.author && (

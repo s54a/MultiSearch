@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { toast } from "sonner";
+
 import { deleteWallpaperBlob, saveWallpaperBlob } from "@/lib/idb";
 import type {
   AppSettings,
@@ -11,6 +12,7 @@ import type {
 import { fetchUnsplashPhoto, getEffectiveUnsplashKey } from "@/lib/unsplash";
 import { createId } from "@/lib/utils";
 import { DEFAULT_WALLPAPERS } from "@/lib/wallpapers";
+
 import { THEME_ORDER } from "./constants";
 
 interface AppearanceActionDeps {

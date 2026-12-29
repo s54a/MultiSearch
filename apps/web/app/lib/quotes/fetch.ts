@@ -1,10 +1,3 @@
-import type { FetchQuoteOptions, QuoteItem, QuoteSource } from "./types";
-import {
-  CALM_QUOTES,
-  DEFAULT_FETCH_TIMEOUT_MS,
-  NAVAL_QUOTES,
-  QUOTE_ENDPOINTS,
-} from "./data";
 import {
   getCachedQuotes,
   getStorage,
@@ -13,6 +6,13 @@ import {
   saveCachedQuote,
   writeCustomIndex,
 } from "./cache";
+import {
+  CALM_QUOTES,
+  DEFAULT_FETCH_TIMEOUT_MS,
+  NAVAL_QUOTES,
+  QUOTE_ENDPOINTS,
+} from "./data";
+import type { FetchQuoteOptions, QuoteItem, QuoteSource } from "./types";
 
 function pickRandomAvoiding(
   pool: readonly QuoteItem[],

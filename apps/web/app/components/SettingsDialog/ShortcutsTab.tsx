@@ -1,5 +1,7 @@
 import { Keyboard } from "lucide-react";
+
 import { cn, displayShortcut, normalizeShortcutKey } from "@/lib/utils";
+
 import { TabsContent } from "../ui/tabs";
 import { SHORTCUT_LABELS } from "./types";
 import type { ShortcutsTabProps } from "./types";

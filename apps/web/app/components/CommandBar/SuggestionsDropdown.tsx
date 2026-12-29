@@ -1,6 +1,8 @@
 import { Grid2x2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+
 import type { AppSettings, SearchEngine } from "@/lib/types";
+
 import { SuggestionRow } from "./SuggestionRow";
 import type { CommandBarMode, DropdownItem } from "./types";
 
@@ -45,7 +47,7 @@ export function SuggestionsDropdown({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -4, scale: 0.985 }}
           transition={{ type: "spring", duration: 0.22, bounce: 0 }}
-          className="ms-surface-elevated ms-dropdown-shell absolute left-0 right-0 top-full mt-2.5 overflow-hidden p-2"
+          className="ms-surface-elevated ms-dropdown-shell absolute top-full right-0 left-0 mt-2.5 overflow-hidden p-2"
           role="listbox"
           aria-label="Search suggestions"
         >

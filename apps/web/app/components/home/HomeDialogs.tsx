@@ -1,4 +1,5 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
+
 import { AllEnginesDialog } from "@/components/AllEnginesDialog";
 import { EngineEditorDialog } from "@/components/EngineEditorDialog";
 import { GuideDialog } from "@/components/GuideDialog";
@@ -7,6 +8,7 @@ import { WorkspaceDrawer } from "@/components/WorkspaceDrawer";
 import type { useMultiSearch } from "@/hooks/useMultiSearch";
 import type { SettingsTab, WorkspaceTab } from "@/lib/commands";
 import type { SearchEngine } from "@/lib/types";
+
 import type { BlockedTarget } from "./BlockedTabsBanner";
 
 export interface HomeDialogsProps {

@@ -4,6 +4,7 @@ import {
   type SetStateAction,
   useEffect,
 } from "react";
+
 import type { ShortcutMap } from "@/lib/types";
 import { matchesShortcut } from "@/lib/utils";
 

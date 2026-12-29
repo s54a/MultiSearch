@@ -10,8 +10,10 @@ import {
   X,
 } from "lucide-react";
 import type { KeyboardEvent } from "react";
+
 import type { AppSettings, SearchEngine } from "@/lib/types";
 import { cn, displayShortcut } from "@/lib/utils";
+
 import { SingleEngineChip } from "./EngineChipTray";
 import type { CommandBarMode, PendingStep } from "./types";
 
@@ -130,7 +132,7 @@ export function CommandBarInputRow({
                 : `Search ${defaultEngine.name}, or type yt + Space, n for note...`
         }
         aria-label="MultiSearch command bar"
-        className="min-w-0 flex-1 bg-transparent py-1 text-[15px] text-foreground placeholder:text-subtle outline-none"
+        className="min-w-0 flex-1 bg-transparent py-1 text-[15px] text-foreground outline-none placeholder:text-subtle"
       />
 
       {/* Compact trailing action buttons */}

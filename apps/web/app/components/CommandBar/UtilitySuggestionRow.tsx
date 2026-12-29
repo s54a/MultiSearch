@@ -1,6 +1,8 @@
 import { Calculator, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+
 import { cn } from "@/lib/utils";
+
 import { UtilityGlyph } from "./CommandBarGlyphs";
 import type { DropdownItem } from "./types";
 
@@ -35,7 +37,7 @@ export function UtilitySuggestionRow({
           <Calculator className="h-4 w-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-mono text-base font-semibold tabular-nums text-accent">
+          <span className="block font-mono text-base font-semibold text-accent tabular-nums">
             = {item.formatted}
           </span>
           <span className="block truncate font-mono text-[11px] text-muted-foreground">
@@ -58,7 +60,7 @@ export function UtilitySuggestionRow({
             {item.query.label}
           </span>
         </span>
-        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-subtle">
+        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-subtle uppercase">
           {item.query.kind}
         </span>
       </div>
@@ -79,9 +81,9 @@ export function UtilitySuggestionRow({
           <span className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "font-mono text-sm font-semibold tabular-nums text-accent",
+                "font-mono text-sm font-semibold text-accent tabular-nums",
                 r.kind === "dictionary"
-                  ? "whitespace-normal leading-snug"
+                  ? "leading-snug whitespace-normal"
                   : "truncate",
               )}
             >

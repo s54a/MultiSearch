@@ -1,15 +1,17 @@
 import { Loader2, RefreshCw, Upload, X } from "lucide-react";
 import { useRef } from "react";
+
 import type { ThemeId } from "@/lib/types";
 import { getEffectiveUnsplashKey } from "@/lib/unsplash";
 import { cn } from "@/lib/utils";
 import { UNSPLASH_CATEGORIES, WALLPAPER_PRESETS } from "@/lib/wallpapers";
+
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Slider } from "../ui/slider";
 import { Switch } from "../ui/switch";
-import { WallpaperBuilder } from "./WallpaperBuilder";
 import type { WallpaperSectionProps } from "./types";
+import { WallpaperBuilder } from "./WallpaperBuilder";
 
 export function WallpaperSection({
   settings,
@@ -49,7 +51,7 @@ export function WallpaperSection({
   return (
     <div className="border-t border-border pt-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
           Wallpaper per theme
         </p>
         <div className="inline-flex rounded-chip bg-muted p-0.5 shadow-[0_0_0_1px_var(--border)]">
@@ -83,7 +85,7 @@ export function WallpaperSection({
         <div className="mb-3 flex items-center justify-between gap-2 rounded-inner bg-muted px-3 py-2 text-[11px] text-muted-foreground shadow-[0_0_0_1px_var(--border)]">
           <span>
             Editing the{" "}
-            <strong className="font-semibold capitalize text-foreground">
+            <strong className="font-semibold text-foreground capitalize">
               {wallpaperThemeTab}
             </strong>{" "}
             theme wallpaper (active:{" "}
@@ -130,7 +132,7 @@ export function WallpaperSection({
               />
               <span className="flex items-center justify-between bg-surface-solid px-2 py-1 text-[10px] font-medium">
                 <span>{preset.label}</span>
-                <span className="text-[9px] uppercase text-subtle">
+                <span className="text-[9px] text-subtle uppercase">
                   {preset.kind}
                 </span>
               </span>
@@ -142,7 +144,7 @@ export function WallpaperSection({
       {/* Saved custom colors & gradients */}
       {(settings.customWallpapers ?? []).length > 0 && (
         <div className="mt-4">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
             Your custom colors &amp; gradients
           </p>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -180,7 +182,7 @@ export function WallpaperSection({
                     type="button"
                     aria-label={`Remove ${cw.label}`}
                     onClick={() => onDeleteCustomWallpaper(cw.id)}
-                    className="ms-btn absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 group-hover:opacity-100"
+                    className="ms-btn absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/80"
                   >
                     <X className="h-3 w-3" />
                   </button>

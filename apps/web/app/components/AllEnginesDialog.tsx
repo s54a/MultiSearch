@@ -10,12 +10,14 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+
 import { ENGINE_CATEGORIES } from "@/lib/default-engines";
 import { matchEngines } from "@/lib/fuzzy";
 import { launchTargets } from "@/lib/launcher";
 import type { SearchEngine } from "@/lib/types";
 import { buildEngineUrl } from "@/lib/url-builder";
 import { cn } from "@/lib/utils";
+
 import { BrandMark } from "./BrandMark";
 import { EngineIcon } from "./EngineIcon";
 import { Button } from "./ui/button";
@@ -158,7 +160,7 @@ export function AllEnginesDialog({
         <div className="flex flex-col gap-3 border-b border-border px-6 py-3.5">
           <div className="grid gap-2.5 sm:grid-cols-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
@@ -337,7 +339,7 @@ export function AllEnginesDialog({
         {selectedIds.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-solid px-6 py-3">
             <span className="text-xs font-medium">
-              <span className="tabular-nums text-accent">
+              <span className="text-accent tabular-nums">
                 {selectedIds.length}
               </span>{" "}
               engine{selectedIds.length === 1 ? "" : "s"} selected

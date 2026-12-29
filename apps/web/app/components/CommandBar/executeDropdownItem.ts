@@ -1,7 +1,9 @@
 import { toast } from "sonner";
+
 import type { CommandAction } from "@/lib/commands";
 import { launchTargets } from "@/lib/launcher";
 import type { AppSettings, SearchEngine } from "@/lib/types";
+
 import type { CommandBarMode, DropdownItem } from "./types";
 
 export interface ExecuteDropdownItemContext {

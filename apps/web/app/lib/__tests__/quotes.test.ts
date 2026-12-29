@@ -1,17 +1,18 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+
 import {
+  type CachedQuote,
   CALM_QUOTES,
   CUSTOM_QUOTE_INDEX_KEY,
-  type CachedQuote,
-  NAVAL_QUOTES,
-  QUOTE_CACHE_MAX_ENTRIES,
-  QUOTE_CACHE_TTL_MS,
-  QUOTES_CACHE_KEY,
   fetchAndCacheQuote,
   getCachedQuotes,
   getZenQuote,
+  NAVAL_QUOTES,
   parseCustomQuotes,
   pickQuoteOnLoad,
+  QUOTE_CACHE_MAX_ENTRIES,
+  QUOTE_CACHE_TTL_MS,
+  QUOTES_CACHE_KEY,
   saveCachedQuote,
 } from "../quotes";
 

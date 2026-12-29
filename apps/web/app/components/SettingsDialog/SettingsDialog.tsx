@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+
 import { resolveEffectiveAccent } from "@/lib/brand";
 import type { SettingsTab } from "@/lib/commands";
 import type { ShortcutMap, ThemeId } from "@/lib/types";
+
 import { BrandMark } from "../BrandMark";
 import {
   Dialog,
@@ -116,7 +118,7 @@ export function SettingsDialog({
           onValueChange={(v) => setActiveTab(v as SettingsTab)}
           className="flex min-h-0 flex-1 flex-col md:flex-row"
         >
-          <div className="shrink-0 border-b border-border px-6 py-3 md:w-52.5 md:border-b-0 md:border-r md:px-4 md:py-5">
+          <div className="shrink-0 border-b border-border px-6 py-3 md:w-52.5 md:border-r md:border-b-0 md:px-4 md:py-5">
             <TabsList className="w-full justify-start overflow-x-auto bg-transparent p-0 shadow-none md:flex-col md:items-stretch md:gap-1">
               <TabsTrigger
                 value="general"

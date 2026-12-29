@@ -1,10 +1,11 @@
 import type { Dispatch, SetStateAction } from "react";
 import { toast } from "sonner";
+
 import { DEFAULT_ENGINES } from "@/lib/default-engines";
 import { clearCachedFavicons, deleteWallpaperBlob } from "@/lib/idb";
 import {
-  DEFAULT_SETTINGS,
   createExportBundle,
+  DEFAULT_SETTINGS,
   parseImportBundle,
 } from "@/lib/storage";
 import type {
@@ -16,6 +17,7 @@ import type {
   SearchEngine,
   ThemeId,
 } from "@/lib/types";
+
 import { MAX_HISTORY, THEME_ORDER } from "./constants";
 
 interface BackupActionDeps {

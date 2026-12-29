@@ -7,7 +7,9 @@ import {
   ScrollRestoration,
 } from "react-router";
 import { Toaster } from "sonner";
+
 import { TooltipProvider } from "@/components/ui/tooltip";
+
 import type { Route } from "./+types/root";
 import "./app.css";
 

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
+
 import { DEFAULT_ENGINES } from "@/lib/default-engines";
 import { getWallpaperBlob } from "@/lib/idb";
 import {
   DEFAULT_SETTINGS,
-  STORAGE_KEYS,
   loadBookmarks,
   loadEngines,
   loadHistory,
@@ -11,6 +11,7 @@ import {
   loadPresets,
   loadSettings,
   parseShareUrl,
+  STORAGE_KEYS,
   writeJson,
 } from "@/lib/storage";
 import type {
@@ -23,6 +24,7 @@ import type {
   ThemeId,
 } from "@/lib/types";
 import { fetchUnsplashPhoto, getEffectiveUnsplashKey } from "@/lib/unsplash";
+
 import { createAppearanceActions } from "./appearanceActions";
 import { createBackupActions } from "./backupActions";
 import { THEME_ORDER } from "./constants";

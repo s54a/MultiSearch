@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+
 import { evaluateCalc } from "@/lib/calc";
 import { buildBuiltinCommands, matchCommands } from "@/lib/commands";
 import { matchEngines, matchText } from "@/lib/fuzzy";
@@ -17,6 +18,7 @@ import {
   type UtilityResult,
 } from "@/lib/utilities";
 import { ensureAbsoluteUrl, isLikelyUrl } from "@/lib/utils";
+
 import { buildModeDropdownItems } from "./dropdownItemBuilders";
 import type { CommandBarMode, DropdownItem, PendingStep } from "./types";
 

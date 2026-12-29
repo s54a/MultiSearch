@@ -1,5 +1,6 @@
 import { BookmarkPlus, Check } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+
 import type { SearchEngine } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -74,7 +75,7 @@ export function ParamControls({
                       </span>
                     </button>
                     {isOpen && param.options && (
-                      <div className="ms-surface-elevated ms-dropdown-shell absolute left-0 top-full z-40 mt-1.5 min-w-41.25 p-1">
+                      <div className="ms-surface-elevated ms-dropdown-shell absolute top-full left-0 z-40 mt-1.5 min-w-41.25 p-1">
                         {param.options.map((opt) => (
                           <button
                             key={opt.value}

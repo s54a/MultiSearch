@@ -1,5 +1,6 @@
 import { CloudSun } from "lucide-react";
 import { motion } from "motion/react";
+
 import type { QuoteItem } from "@/lib/quotes";
 import type { AppSettings, ThemeId } from "@/lib/types";
 import { buildWeatherClickUrl, type WeatherSnapshot } from "@/lib/weather";
@@ -143,7 +144,7 @@ export function ZenView({
                   : "0 2px 14px rgba(0,0,0,0.5)",
             }}
           >
-            <p className="text-xs italic text-foreground/85 sm:text-sm">
+            <p className="text-xs text-foreground/85 italic sm:text-sm">
               “{activeQuote.text}”
             </p>
             {activeQuote.author && (

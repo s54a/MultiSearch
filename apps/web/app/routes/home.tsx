@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+
 import { BrandMark } from "@/components/BrandMark";
 import { CommandBar } from "@/components/CommandBar";
 import {
@@ -24,6 +25,7 @@ import { useMultiSearch } from "@/hooks/useMultiSearch";
 import { resolveEffectiveAccent } from "@/lib/brand";
 import type { CommandAction, SettingsTab, WorkspaceTab } from "@/lib/commands";
 import type { SearchEngine } from "@/lib/types";
+
 import type { Route } from "./+types/home";
 
 export function meta({}: Route.MetaArgs) {
@@ -222,8 +224,8 @@ export default function Home() {
       <main
         className={
           zenResting
-            ? "relative z-10 flex flex-1 flex-col items-center justify-between px-6 pb-14 pt-[8vh] text-center sm:pb-16 sm:pt-[11vh]"
-            : "relative z-10 flex flex-1 flex-col items-center px-4 pb-20 pt-[14vh] sm:pt-[18vh]"
+            ? "relative z-10 flex flex-1 flex-col items-center justify-between px-6 pt-[8vh] pb-14 text-center sm:pt-[11vh] sm:pb-16"
+            : "relative z-10 flex flex-1 flex-col items-center px-4 pt-[14vh] pb-20 sm:pt-[18vh]"
         }
       >
         <AnimatePresence initial={false}>
@@ -258,8 +260,8 @@ export default function Home() {
                 <h1
                   className={
                     theme === "terminal"
-                      ? "mb-7 select-none text-center font-mono text-4xl font-semibold tracking-tight text-accent sm:text-6xl"
-                      : "mb-7 flex select-none items-center justify-center gap-3.5 text-center text-5xl font-bold tracking-[-0.04em] text-foreground sm:gap-4 sm:text-7xl"
+                      ? "mb-7 text-center font-mono text-4xl font-semibold tracking-tight text-accent select-none sm:text-6xl"
+                      : "mb-7 flex items-center justify-center gap-3.5 text-center text-5xl font-bold tracking-[-0.04em] text-foreground select-none sm:gap-4 sm:text-7xl"
                   }
                 >
                   {theme === "terminal" ? (

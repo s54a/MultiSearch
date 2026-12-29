@@ -6,6 +6,7 @@ import type {
   SearchEngine,
 } from "@/lib/types";
 import { ensureAbsoluteUrl, isLikelyUrl } from "@/lib/utils";
+
 import type { CommandBarMode, DropdownItem, PendingStep } from "./types";
 
 interface ModeItemsArgs {
