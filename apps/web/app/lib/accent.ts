@@ -3,10 +3,18 @@
  * curated swatches, and live CSS variable application.
  */
 
+import type { ThemeId } from "./types";
+
 export interface AccentSwatch {
   label: string;
   hex: string;
 }
+
+export const THEME_DEFAULT_ACCENTS: Record<ThemeId, string> = {
+  dark: "#38bdf8",
+  light: "#0f766e",
+  terminal: "#4ade80",
+};
 
 export const ACCENT_SWATCHES: AccentSwatch[] = [
   { label: "Sky", hex: "#38bdf8" },
@@ -34,7 +42,9 @@ export function normalizeHex(raw: string): string | null {
   return null;
 }
 
-function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+export function hexToRgb(
+  hex: string,
+): { r: number; g: number; b: number } | null {
   const normalized = normalizeHex(hex);
   if (!normalized) return null;
   const num = Number.parseInt(normalized.slice(1), 16);
@@ -45,17 +55,32 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
   };
 }
 
-/** Computes WCAG relative luminance to pick dark or light foreground text. */
-function readableForeground(hex: string): string {
+/** Computes WCAG relative luminance (0..1) for a hex color. */
+export function relativeLuminance(hex: string): number {
   const rgb = hexToRgb(hex);
-  if (!rgb) return "#081018";
+  if (!rgb) return 0;
   const channel = (c: number) => {
     const s = c / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   };
-  const lum =
-    0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b);
-  return lum > 0.42 ? "#081018" : "#f8fafc";
+  return (
+    0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b)
+  );
+}
+
+/** Mixes two hex colors linearly (t = 0 returns hexA, t = 1 returns hexB). */
+export function mixHex(hexA: string, hexB: string, t: number): string {
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  if (!a || !b) return hexA;
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  const toHex = (n: number) => clamp(n).toString(16).padStart(2, "0");
+  return `#${toHex(a.r + (b.r - a.r) * t)}${toHex(a.g + (b.g - a.g) * t)}${toHex(a.b + (b.b - a.b) * t)}`;
+}
+
+/** Computes WCAG relative luminance to pick dark or light foreground text. */
+export function readableForeground(hex: string): string {
+  return relativeLuminance(hex) > 0.42 ? "#081018" : "#f8fafc";
 }
 
 const ACCENT_VARS = [

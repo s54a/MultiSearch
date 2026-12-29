@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ACCENT_SWATCHES, normalizeHex } from "@/lib/accent";
+import { resolveEffectiveAccent } from "@/lib/brand";
 import type { SettingsTab } from "@/lib/commands";
 import type {
   AppSettings,
@@ -21,6 +22,7 @@ import type {
 } from "@/lib/types";
 import { cn, displayShortcut, normalizeShortcutKey } from "@/lib/utils";
 import { WALLPAPER_PRESETS } from "@/lib/wallpapers";
+import { BrandMark } from "./BrandMark";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -116,12 +118,19 @@ export function SettingsDialog({
 
   const searchableEngines = engines.filter((e) => !e.directOnly);
   const activeWp = settings.wallpapers[wallpaperThemeTab];
+  const effectiveAccent = resolveEffectiveAccent(
+    settings.theme,
+    settings.accentColor,
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="h-[min(84vh,680px)] w-[min(94vw,700px)]">
         <DialogHeader>
-          <DialogTitle>Settings</DialogTitle>
+          <div className="flex items-center gap-2.5">
+            <BrandMark accent={effectiveAccent} size={26} />
+            <DialogTitle>Settings</DialogTitle>
+          </div>
           <DialogDescription>
             Customize themes, per-theme wallpapers, keyboard shortcuts, and
             local backups.

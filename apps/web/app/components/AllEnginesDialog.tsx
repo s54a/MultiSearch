@@ -16,6 +16,7 @@ import { launchTargets } from "@/lib/launcher";
 import type { SearchEngine } from "@/lib/types";
 import { buildEngineUrl } from "@/lib/url-builder";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "./BrandMark";
 import { EngineIcon } from "./EngineIcon";
 import { Button } from "./ui/button";
 import {
@@ -32,6 +33,7 @@ interface AllEnginesDialogProps {
   onOpenChange: (open: boolean) => void;
   engines: SearchEngine[];
   defaultEngineId: string;
+  accentColor?: string;
   cacheFaviconsLocally: boolean;
   initialQuery: string;
   onSetDefault: (id: string) => void;
@@ -50,6 +52,7 @@ export function AllEnginesDialog({
   onOpenChange,
   engines,
   defaultEngineId,
+  accentColor,
   cacheFaviconsLocally,
   initialQuery,
   onSetDefault,
@@ -122,12 +125,15 @@ export function AllEnginesDialog({
       <DialogContent className="h-[min(86vh,740px)] w-[min(95vw,920px)]">
         <DialogHeader>
           <div className="flex flex-wrap items-center justify-between gap-2 pr-4">
-            <div>
-              <DialogTitle>All Search Engines ({engines.length})</DialogTitle>
-              <DialogDescription>
-                Click any site to search or open, or check multiple sites to
-                launch together.
-              </DialogDescription>
+            <div className="flex items-center gap-3">
+              <BrandMark accent={accentColor} size={28} />
+              <div>
+                <DialogTitle>All Search Engines ({engines.length})</DialogTitle>
+                <DialogDescription>
+                  Click any site to search or open, or check multiple sites to
+                  launch together.
+                </DialogDescription>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" onClick={onResetDefaults}>

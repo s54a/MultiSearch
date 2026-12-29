@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { applyAccentColor } from "@/lib/accent";
+import { resolveEffectiveAccent, updateDynamicFavicon } from "@/lib/brand";
 import { DEFAULT_ENGINES } from "@/lib/default-engines";
 import {
   clearCachedFavicons,
@@ -78,6 +79,9 @@ export function useMultiSearch() {
     setHistory(loadHistory());
     document.documentElement.dataset.theme = nextSettings.theme;
     applyAccentColor(nextSettings.accentColor);
+    updateDynamicFavicon(
+      resolveEffectiveAccent(nextSettings.theme, nextSettings.accentColor),
+    );
 
     const share = parseShareUrl();
     if (share) {
@@ -111,11 +115,14 @@ export function useMultiSearch() {
     };
   }, []);
 
-  // Sync theme attribute & custom accent color to <html>
+  // Sync theme attribute, custom accent color, and live tab favicon to <html>
   useEffect(() => {
     if (!hydrated) return;
     document.documentElement.dataset.theme = settings.theme;
     applyAccentColor(settings.accentColor);
+    updateDynamicFavicon(
+      resolveEffectiveAccent(settings.theme, settings.accentColor),
+    );
   }, [settings.theme, settings.accentColor, hydrated]);
 
   // Persist slices after hydration

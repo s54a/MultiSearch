@@ -11,6 +11,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AllEnginesDialog } from "@/components/AllEnginesDialog";
+import { BrandMark } from "@/components/BrandMark";
 import { CommandBar } from "@/components/CommandBar";
 import { EngineEditorDialog } from "@/components/EngineEditorDialog";
 import { EngineIcon } from "@/components/EngineIcon";
@@ -23,6 +24,7 @@ import {
 import { WallpaperBackdrop } from "@/components/WallpaperBackdrop";
 import { WorkspaceDrawer } from "@/components/WorkspaceDrawer";
 import { useMultiSearch } from "@/hooks/useMultiSearch";
+import { resolveEffectiveAccent } from "@/lib/brand";
 import type { CommandAction, SettingsTab, WorkspaceTab } from "@/lib/commands";
 import type { SearchEngine } from "@/lib/types";
 import { displayShortcut, matchesShortcut } from "@/lib/utils";
@@ -258,6 +260,10 @@ export default function Home() {
   ]);
 
   const theme = ms.settings.theme;
+  const effectiveAccent = resolveEffectiveAccent(
+    theme,
+    ms.settings.accentColor,
+  );
   const activeWallpaper = ms.settings.wallpapers[theme];
   const ThemeIcon =
     theme === "light" ? Sun : theme === "terminal" ? Terminal : Moon;
@@ -378,7 +384,7 @@ export default function Home() {
           className={
             theme === "terminal"
               ? "mb-7 select-none text-center font-mono text-4xl font-semibold tracking-tight text-accent sm:text-6xl"
-              : "mb-7 select-none text-center text-5xl font-bold tracking-[-0.04em] text-foreground sm:text-7xl"
+              : "mb-7 flex select-none items-center justify-center gap-3.5 text-center text-5xl font-bold tracking-[-0.04em] text-foreground sm:gap-4 sm:text-7xl"
           }
         >
           {theme === "terminal" ? (
@@ -387,7 +393,14 @@ export default function Home() {
               <span className="ms-cursor" aria-hidden="true" />
             </>
           ) : (
-            "MultiSearch"
+            <>
+              <BrandMark
+                accent={effectiveAccent}
+                size={46}
+                className="h-10 w-10 sm:h-13 sm:w-13"
+              />
+              <span>MultiSearch</span>
+            </>
           )}
         </h1>
 
@@ -522,7 +535,10 @@ export default function Home() {
               to search · <kbd className="ms-kbd">@</kbd> for all engines
             </span>
             <span className="ml-auto flex items-center gap-3 tabular-nums">
-              <span>{ms.engines.length} engines · local-first</span>
+              <span className="inline-flex items-center gap-1.5">
+                <BrandMark accent={effectiveAccent} size={14} />
+                {ms.engines.length} engines · local-first
+              </span>
               <a
                 href="https://github.com/s54a/MultiSearch"
                 target="_blank"
@@ -542,6 +558,7 @@ export default function Home() {
         onOpenChange={setAllEnginesOpen}
         engines={ms.engines}
         defaultEngineId={ms.settings.defaultEngineId}
+        accentColor={effectiveAccent}
         cacheFaviconsLocally={ms.settings.cacheFaviconsLocally}
         initialQuery={allEnginesInitialQuery}
         onSetDefault={(id) => ms.updateSettings({ defaultEngineId: id })}

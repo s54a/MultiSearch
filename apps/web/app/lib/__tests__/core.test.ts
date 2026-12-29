@@ -1,4 +1,10 @@
 import { expect, test } from "bun:test";
+import {
+  buildBrandSvg,
+  buildFaviconDataUrl,
+  deriveBrandPalette,
+  resolveEffectiveAccent,
+} from "../brand";
 import { evaluateCalc } from "../calc";
 import { buildBuiltinCommands, matchCommands } from "../commands";
 import { DEFAULT_ENGINES } from "../default-engines";
@@ -70,4 +76,24 @@ test("built-in commands match settings, themes, wallpapers, and toggles without 
   expect(matchCommands(cmds, "v")).toHaveLength(0);
   expect(matchCommands(cmds, "new york")).toHaveLength(0);
   expect(matchCommands(cmds, "study")).toHaveLength(0);
+});
+
+test("brand SVG and favicon adapt dynamically to theme and accent color", () => {
+  expect(resolveEffectiveAccent("dark")).toBe("#38bdf8");
+  expect(resolveEffectiveAccent("light")).toBe("#0f766e");
+  expect(resolveEffectiveAccent("terminal")).toBe("#4ade80");
+  expect(resolveEffectiveAccent("dark", "#fb7185")).toBe("#fb7185");
+
+  const skyPalette = deriveBrandPalette("#38bdf8");
+  expect(skyPalette.ink).toBe("#07131e");
+
+  const tealPalette = deriveBrandPalette("#0f766e");
+  expect(tealPalette.ink).toBe("#f8fafc");
+
+  const svg = buildBrandSvg("#fb7185", "test");
+  expect(svg).toContain("#fb7185");
+  expect(svg).toContain('id="test-bg"');
+  expect(buildFaviconDataUrl("#34d399")).toStartWith(
+    "data:image/svg+xml;charset=utf-8,",
+  );
 });
