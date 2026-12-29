@@ -1,18 +1,27 @@
 import {
+  ArrowLeftRight,
   ArrowUpRight,
+  Binary,
   Bookmark,
   BookmarkPlus,
+  BookOpen,
   Calculator,
+  Calendar,
   Check,
   Clock,
+  CloudSun,
   CornerDownLeft,
   Download,
   ExternalLink,
+  Fingerprint,
   Globe,
   Grid2x2,
+  Hash,
   Image as ImageIcon,
   Keyboard,
+  KeyRound,
   Link2,
+  Loader2,
   Monitor,
   Moon,
   Palette,
@@ -26,6 +35,7 @@ import {
   Sun,
   Terminal,
   Trash2,
+  Type,
   Upload,
   X,
 } from "lucide-react";
@@ -52,6 +62,13 @@ import type {
   SearchEngine,
 } from "@/lib/types";
 import { buildEngineUrl, parseQueryParams } from "@/lib/url-builder";
+import {
+  type AsyncUtilityQuery,
+  evaluateSyncUtility,
+  matchAsyncUtility,
+  runAsyncUtility,
+  type UtilityResult,
+} from "@/lib/utilities";
 import {
   cn,
   displayShortcut,
@@ -94,6 +111,8 @@ export interface CommandBarProps {
 
 type DropdownItem =
   | { kind: "calc"; id: string; expression: string; formatted: string }
+  | { kind: "utility"; id: string; result: UtilityResult }
+  | { kind: "utility-loading"; id: string; query: AsyncUtilityQuery }
   | { kind: "command"; id: string; command: BuiltinCommand }
   | { kind: "engine"; id: string; engine: SearchEngine; indices: number[] }
   | { kind: "history"; id: string; entry: HistoryEntry; label: string }
@@ -104,6 +123,54 @@ type DropdownItem =
   | { kind: "preset"; id: string; preset: SavedPreset }
   | { kind: "direct-url"; id: string; url: string }
   | { kind: "search-default"; id: string; query: string };
+
+function UtilityGlyph({ result }: { result: UtilityResult }) {
+  if (result.kind === "color") {
+    return (
+      <span
+        className="h-7 w-7 shrink-0 rounded-chip shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"
+        style={{ backgroundColor: result.swatch }}
+      />
+    );
+  }
+  const cls = "h-4 w-4";
+  const icon = (() => {
+    switch (result.kind) {
+      case "unit":
+      case "currency":
+        return <ArrowLeftRight className={cls} />;
+      case "clock":
+        return <Clock className={cls} />;
+      case "weather":
+        return <CloudSun className={cls} />;
+      case "ip":
+        return <Globe className={cls} />;
+      case "dictionary":
+        return <BookOpen className={cls} />;
+      case "uuid":
+        return <Fingerprint className={cls} />;
+      case "password":
+        return <KeyRound className={cls} />;
+      case "timestamp":
+        return <Clock className={cls} />;
+      case "base64":
+        return <Binary className={cls} />;
+      case "url":
+        return <Link2 className={cls} />;
+      case "case":
+        return <Type className={cls} />;
+      case "stats":
+        return <Hash className={cls} />;
+      case "date":
+        return <Calendar className={cls} />;
+    }
+  })();
+  return (
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-chip bg-accent-soft text-accent">
+      {icon}
+    </span>
+  );
+}
 
 function CommandGlyph({
   icon,
@@ -273,6 +340,57 @@ export function CommandBar({
     return evaluateCalc(rawInput);
   }, [mode.type, selectedIds.length, rawInput]);
 
+  // Synchronous offline Raycast-style utilities (unit, clock, color, uuid, pass, unix, base64, case, date)
+  const syncUtility = useMemo(() => {
+    if (mode.type !== "search" || selectedIds.length > 0 || calcResult) {
+      return null;
+    }
+    return evaluateSyncUtility(rawInput);
+  }, [mode.type, selectedIds.length, calcResult, rawInput]);
+
+  // Async live utilities (IP, currency, weather, dictionary) with clean debounce & abort
+  const asyncQuery = useMemo(() => {
+    if (
+      mode.type !== "search" ||
+      selectedIds.length > 0 ||
+      calcResult ||
+      syncUtility
+    ) {
+      return null;
+    }
+    return matchAsyncUtility(rawInput);
+  }, [mode.type, selectedIds.length, calcResult, syncUtility, rawInput]);
+
+  const [asyncState, setAsyncState] = useState<{
+    cacheKey: string;
+    result: UtilityResult | null;
+    loading: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!asyncQuery) return;
+    const controller = new AbortController();
+    const { cacheKey } = asyncQuery;
+    setAsyncState({ cacheKey, result: null, loading: true });
+
+    const timer = window.setTimeout(() => {
+      void runAsyncUtility(asyncQuery, controller.signal)
+        .then((res) => {
+          if (controller.signal.aborted) return;
+          setAsyncState({ cacheKey, result: res, loading: false });
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setAsyncState({ cacheKey, result: null, loading: false });
+        });
+    }, 240);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [asyncQuery]);
+
   // Built-in quick actions (settings, themes, wallpapers, accents, toggles, etc.)
   const builtinCommands = useMemo(
     () => buildBuiltinCommands(settings),
@@ -371,6 +489,30 @@ export function CommandBar({
         expression: calcResult.expression,
         formatted: calcResult.formatted,
       });
+    }
+
+    if (syncUtility) {
+      list.push({
+        kind: "utility",
+        id: `util-${syncUtility.kind}`,
+        result: syncUtility,
+      });
+    } else if (asyncQuery) {
+      const currentAsync =
+        asyncState?.cacheKey === asyncQuery.cacheKey ? asyncState : null;
+      if (currentAsync?.result) {
+        list.push({
+          kind: "utility",
+          id: `async-${asyncQuery.cacheKey}`,
+          result: currentAsync.result,
+        });
+      } else if (!currentAsync || currentAsync.loading) {
+        list.push({
+          kind: "utility-loading",
+          id: `async-load-${asyncQuery.cacheKey}`,
+          query: asyncQuery,
+        });
+      }
     }
 
     // If engines ARE already selected -> show scoped engine history FIRST!
@@ -572,6 +714,9 @@ export function CommandBar({
     builtinCommands,
     rawInput,
     calcResult,
+    syncUtility,
+    asyncQuery,
+    asyncState,
     history,
     bookmarks,
     notes,
@@ -655,6 +800,16 @@ export function CommandBar({
       case "calc": {
         void navigator.clipboard?.writeText(item.formatted);
         toast.success(`Copied ${item.formatted}`);
+        return;
+      }
+      case "utility": {
+        if (item.result.copyValue) {
+          void navigator.clipboard?.writeText(item.result.copyValue);
+          toast.success(`Copied ${item.result.copyValue}`);
+        }
+        return;
+      }
+      case "utility-loading": {
         return;
       }
       case "command": {
@@ -946,9 +1101,9 @@ export function CommandBar({
         return;
       }
 
-      // If user selected a specific history item or built-in command, run it
+      // If user selected a specific history item, utility, or built-in command, run it
       const highlighted = items[activeIndex];
-      if (highlighted?.kind === "command") {
+      if (highlighted?.kind === "command" || highlighted?.kind === "utility") {
         executeItem(highlighted, forceNewTab);
         return;
       }
@@ -1346,6 +1501,94 @@ export function CommandBar({
                         </span>
                         <span className="ms-kbd">Copy</span>
                       </button>
+                    );
+                  }
+
+                  if (item.kind === "utility-loading") {
+                    return (
+                      <div
+                        key={item.id}
+                        className={cn(rowCls, "cursor-default")}
+                      >
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-chip bg-accent-soft text-accent">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-muted-foreground">
+                            {item.query.label}
+                          </span>
+                        </span>
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase text-subtle">
+                          {item.query.kind}
+                        </span>
+                      </div>
+                    );
+                  }
+
+                  if (item.kind === "utility") {
+                    const r = item.result;
+                    return (
+                      <div
+                        key={item.id}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        className={cn(rowCls, "items-start py-2.5")}
+                      >
+                        <UtilityGlyph result={r} />
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => executeItem(item)}
+                            className="w-full text-left"
+                          >
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="truncate font-mono text-sm font-semibold tabular-nums text-accent">
+                                {r.title}
+                              </span>
+                              <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                {r.badge}
+                              </span>
+                            </span>
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
+                              {r.subtitle}
+                            </span>
+                          </button>
+                          {r.meta && r.meta.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {r.meta.map((m) => (
+                                <button
+                                  key={`${m.label}-${m.value}`}
+                                  type="button"
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => {
+                                    void navigator.clipboard?.writeText(
+                                      m.value,
+                                    );
+                                    toast.success(`Copied ${m.value}`);
+                                  }}
+                                  title={`Click to copy ${m.label}`}
+                                  className="ms-btn inline-flex items-center gap-1 rounded-chip bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground shadow-[0_0_0_1px_var(--border)] hover:text-foreground"
+                                >
+                                  <span className="opacity-70">{m.label}:</span>
+                                  <span className="font-mono font-medium text-foreground">
+                                    {m.value}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        {r.copyValue && (
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => executeItem(item)}
+                            className="ms-kbd shrink-0"
+                          >
+                            Copy
+                          </button>
+                        )}
+                      </div>
                     );
                   }
 
