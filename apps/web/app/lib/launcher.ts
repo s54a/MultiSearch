@@ -30,7 +30,7 @@ export function launchTargets(
   const blocked: LaunchTarget[] = [];
 
   for (const target of targets) {
-    // Do NOT pass "noopener" in windowFeatures — spec requires window.open() to return
+    // Do NOT pass "noopener" in windowFeatures: spec requires window.open() to return
     // null even when the tab opens, causing false "blocked" banners. Sever opener manually instead.
     const handle = window.open(target.url, "_blank");
     if (handle === null) {

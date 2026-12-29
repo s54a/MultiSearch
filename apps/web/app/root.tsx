@@ -78,7 +78,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
           name="description"
-          content="MultiSearch — fast, keyboard-first command bar for searching one or many engines, custom templates, quick notes, bookmarks, and history."
+          content="MultiSearch: fast, keyboard-first command bar for searching one or many engines, custom templates, quick notes, bookmarks, and history."
         />
         <link
           id="ms-favicon-ico"

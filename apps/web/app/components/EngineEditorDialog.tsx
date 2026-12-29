@@ -193,7 +193,7 @@ export function EngineEditorDialog({
                   onClick={syncDetectedParams}
                   className="self-start text-[11px] font-medium text-accent hover:underline"
                 >
-                  Detected {detectedKeys.map((k) => `{${k}}`).join(", ")} — add
+                  Detected {detectedKeys.map((k) => `{${k}}`).join(", ")}. Add
                   as editable params
                 </button>
               )}

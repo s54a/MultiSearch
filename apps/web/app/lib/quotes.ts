@@ -36,7 +36,7 @@ const NAVAL_QUOTE_TEXTS: readonly string[] = [
   "Play long-term games with long-term people.",
   "All the returns in life, whether in wealth, relationships, or knowledge, come from compound interest.",
   "Pick business partners with high intelligence, energy, and, above all, integrity.",
-  "You're not going to get rich renting out your time. You must own equity—a piece of a business—to gain your financial freedom.",
+  "You're not going to get rich renting out your time. You must own equity (a piece of a business) to gain your financial freedom.",
   "Specific knowledge is found by pursuing your genuine curiosity and passion rather than whatever is hot right now.",
   "Code and media are permissionless leverage. They're the leverage behind the newly rich.",
   "Fortunes require leverage. Business leverage comes from capital, people, and products with no marginal cost of replication.",
@@ -54,7 +54,7 @@ const NAVAL_QUOTE_TEXTS: readonly string[] = [
   "Reading is faster than listening. Doing is faster than watching.",
   "The genuine love for reading itself, when cultivated, is a superpower.",
   "The most important skill for getting rich is becoming a perpetual learner.",
-  "Inspiration is perishable—act on it immediately.",
+  "Inspiration is perishable; act on it immediately.",
   "A calm mind, a fit body, and a house full of love. These things cannot be bought. They must be earned.",
   "Health, love, and your mission, in that order. Nothing else matters.",
   "The three big ones in life are wealth, health, and happiness. We pursue them in that order, but their importance is reverse.",
@@ -347,7 +347,7 @@ export function parseCustomQuotes(raw: string): string[] {
           .filter((item) => item.length > 0);
       }
     } catch {
-      // Not valid JSON array — fall back to newline-separated parsing
+      // Not valid JSON array; fall back to newline-separated parsing
     }
   }
 

@@ -489,7 +489,7 @@ export default function Home() {
               )}
               target="_blank"
               rel="noopener noreferrer"
-              title={`${weather.location}: ${weather.condition}, feels like ${weather.feelsLikeC}°C, humidity ${weather.humidity}%, wind ${weather.windKmh} km/h — Click for forecast`}
+              title={`${weather.location}: ${weather.condition}, feels like ${weather.feelsLikeC}°C, humidity ${weather.humidity}%, wind ${weather.windKmh} km/h. Click for forecast.`}
               className="ms-btn inline-flex items-center gap-1.5 rounded-chip bg-surface px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums shadow-[0_0_0_1px_var(--border)] select-none hover:bg-surface-hover hover:text-foreground"
             >
               <CloudSun className="h-3.5 w-3.5 text-accent" />
@@ -630,7 +630,7 @@ export default function Home() {
                   </p>
                   {activeQuote.author && (
                     <span className="text-[11px] font-medium tracking-wide text-subtle">
-                      — {activeQuote.author}
+                      - {activeQuote.author}
                     </span>
                   )}
                 </div>
@@ -787,7 +787,7 @@ export default function Home() {
                   </p>
                   {activeQuote.author && (
                     <span className="mt-1 block text-[11px] font-medium tracking-wide text-subtle">
-                      — {activeQuote.author}
+                      - {activeQuote.author}
                     </span>
                   )}
                 </button>

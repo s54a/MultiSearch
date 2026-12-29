@@ -307,7 +307,7 @@ export function GuideDialog({
               Inline Utilities
             </h3>
             <p className="mb-2.5 text-[11px] text-subtle">
-              Weather is a configurable widget (Settings → General) — enter your
+              Weather is a configurable widget (Settings → General). Enter your
               city name or lat, lon coordinates.
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
