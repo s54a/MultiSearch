@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ACCENT_SWATCHES, normalizeHex } from "@/lib/accent";
+import type { SettingsTab } from "@/lib/commands";
 import type {
   AppSettings,
   SearchEngine,
@@ -36,6 +37,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 interface SettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialTab?: SettingsTab;
   settings: AppSettings;
   engines: SearchEngine[];
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
@@ -66,6 +68,7 @@ const SHORTCUT_LABELS: { key: keyof ShortcutMap; label: string }[] = [
 export function SettingsDialog({
   open,
   onOpenChange,
+  initialTab = "appearance",
   settings,
   engines,
   onUpdateSettings,
@@ -88,20 +91,28 @@ export function SettingsDialog({
     null,
   );
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const wpFileRef = useRef<HTMLInputElement>(null);
   const wasOpenRef = useRef(false);
 
-  // Sync theme tab and input drafts to the active theme when Settings opens
+  // Sync theme tab, settings tab, and input drafts when Settings opens
   useEffect(() => {
     if (open && !wasOpenRef.current) {
+      setActiveTab(initialTab);
       setWallpaperThemeTab(settings.theme);
       const wp = settings.wallpapers[settings.theme];
       setUrlDraft(wp.source === "url" ? wp.value : "");
       setHexDraft(settings.accentColor ?? "");
     }
     wasOpenRef.current = open;
-  }, [open, settings.theme, settings.wallpapers, settings.accentColor]);
+  }, [
+    open,
+    initialTab,
+    settings.theme,
+    settings.wallpapers,
+    settings.accentColor,
+  ]);
 
   const searchableEngines = engines.filter((e) => !e.directOnly);
   const activeWp = settings.wallpapers[wallpaperThemeTab];
@@ -118,7 +129,8 @@ export function SettingsDialog({
         </DialogHeader>
 
         <Tabs
-          defaultValue="appearance"
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as SettingsTab)}
           className="flex min-h-0 flex-1 flex-col"
         >
           <div className="border-b border-border px-6 py-3">

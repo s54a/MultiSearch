@@ -1,0 +1,444 @@
+import { ACCENT_SWATCHES } from "./accent";
+import type { AppSettings, ThemeId } from "./types";
+import { WALLPAPER_PRESETS } from "./wallpapers";
+
+export type SettingsTab = "general" | "appearance" | "shortcuts" | "data";
+export type WorkspaceTab = "notes" | "bookmarks" | "history" | "presets";
+
+export type CommandIcon =
+  | "settings"
+  | "palette"
+  | "moon"
+  | "sun"
+  | "terminal"
+  | "image"
+  | "keyboard"
+  | "download"
+  | "upload"
+  | "grid"
+  | "plus"
+  | "notes"
+  | "bookmark"
+  | "history"
+  | "preset"
+  | "clock"
+  | "dock"
+  | "external"
+  | "trash"
+  | "sparkles"
+  | "monitor";
+
+export type CommandAction =
+  | { type: "open-settings"; tab: SettingsTab }
+  | { type: "set-theme"; theme: ThemeId }
+  | { type: "cycle-theme" }
+  | { type: "set-accent"; hex: string; label: string }
+  | { type: "set-wallpaper"; theme: ThemeId; presetId: string; label: string }
+  | { type: "open-all-engines" }
+  | { type: "new-engine" }
+  | { type: "open-workspace"; tab: WorkspaceTab }
+  | {
+      type: "toggle-setting";
+      key:
+        | "showClock"
+        | "showPinnedDock"
+        | "openInNewTabByDefault"
+        | "advancedShortTokenMode"
+        | "cacheFaviconsLocally";
+      label: string;
+    }
+  | { type: "export-json" }
+  | { type: "clear-history" }
+  | { type: "clear-favicons" };
+
+export interface BuiltinCommand {
+  id: string;
+  label: string;
+  description: string;
+  keywords: string[];
+  badge: string;
+  icon: CommandIcon;
+  swatchColor?: string;
+  activeLabel?: string;
+  keepOpen?: boolean;
+  action: CommandAction;
+}
+
+export interface MatchedCommand {
+  command: BuiltinCommand;
+  score: number;
+}
+
+export function buildBuiltinCommands(settings: AppSettings): BuiltinCommand[] {
+  const activeTheme = settings.theme;
+  const activeWp = settings.wallpapers[activeTheme];
+
+  const core: BuiltinCommand[] = [
+    {
+      id: "cmd-settings",
+      label: "Open Settings",
+      description: "General preferences, themes, shortcuts, and backup",
+      keywords: [
+        "settings",
+        "setting",
+        "preferences",
+        "prefs",
+        "config",
+        "options",
+      ],
+      badge: "Settings",
+      icon: "settings",
+      action: { type: "open-settings", tab: "general" },
+    },
+    {
+      id: "cmd-appearance",
+      label: "Appearance & Theme Settings",
+      description: "Customize theme, accent color, and wallpaper",
+      keywords: ["appearance", "settings appearance", "look", "style"],
+      badge: "Settings",
+      icon: "palette",
+      action: { type: "open-settings", tab: "appearance" },
+    },
+    {
+      id: "cmd-shortcuts",
+      label: "Keyboard Shortcuts",
+      description: "View or rebind hotkeys",
+      keywords: ["shortcuts", "shortcut", "keybinds", "hotkeys", "keys"],
+      badge: "Settings",
+      icon: "keyboard",
+      action: { type: "open-settings", tab: "shortcuts" },
+    },
+    {
+      id: "cmd-data",
+      label: "Data & Backup Settings",
+      description: "Import, export, or reset local data",
+      keywords: ["data", "backup", "import", "restore", "reset", "json"],
+      badge: "Settings",
+      icon: "upload",
+      action: { type: "open-settings", tab: "data" },
+    },
+    {
+      id: "cmd-export",
+      label: "Export Backup JSON",
+      description: "Download settings, engines, notes, bookmarks, and history",
+      keywords: ["export", "download backup", "backup json", "save backup"],
+      badge: "Action",
+      icon: "download",
+      action: { type: "export-json" },
+    },
+    {
+      id: "cmd-theme-dark",
+      label: "Theme: Dark",
+      description: "Obsidian dark theme",
+      keywords: ["theme", "dark", "dark mode", "theme dark", "obsidian"],
+      badge: "Theme",
+      icon: "moon",
+      activeLabel: activeTheme === "dark" ? "Active" : undefined,
+      keepOpen: true,
+      action: { type: "set-theme", theme: "dark" },
+    },
+    {
+      id: "cmd-theme-light",
+      label: "Theme: Light",
+      description: "Porcelain light theme",
+      keywords: ["theme", "light", "light mode", "theme light", "porcelain"],
+      badge: "Theme",
+      icon: "sun",
+      activeLabel: activeTheme === "light" ? "Active" : undefined,
+      keepOpen: true,
+      action: { type: "set-theme", theme: "light" },
+    },
+    {
+      id: "cmd-theme-terminal",
+      label: "Theme: Terminal",
+      description: "Phosphor monospace CRT theme",
+      keywords: [
+        "theme",
+        "terminal",
+        "theme terminal",
+        "console",
+        "crt",
+        "matrix",
+        "phosphor",
+      ],
+      badge: "Theme",
+      icon: "terminal",
+      activeLabel: activeTheme === "terminal" ? "Active" : undefined,
+      keepOpen: true,
+      action: { type: "set-theme", theme: "terminal" },
+    },
+    {
+      id: "cmd-theme-cycle",
+      label: "Cycle Theme",
+      description: "Switch to the next theme",
+      keywords: ["theme cycle", "switch theme", "next theme", "change theme"],
+      badge: "Theme",
+      icon: "sparkles",
+      keepOpen: true,
+      action: { type: "cycle-theme" },
+    },
+    {
+      id: "cmd-wallpaper-settings",
+      label: "Wallpaper Settings",
+      description: "Upload local image, paste URL, dim, or blur",
+      keywords: [
+        "wallpaper",
+        "wallpapers",
+        "background",
+        "bg",
+        "upload wallpaper",
+      ],
+      badge: "Settings",
+      icon: "image",
+      action: { type: "open-settings", tab: "appearance" },
+    },
+    {
+      id: "cmd-accent-settings",
+      label: "Accent Color Picker",
+      description: "Pick a custom hex accent color",
+      keywords: ["accent", "accent color", "color", "hex", "custom color"],
+      badge: "Settings",
+      icon: "palette",
+      action: { type: "open-settings", tab: "appearance" },
+    },
+    {
+      id: "cmd-all-engines",
+      label: "Browse All Search Engines",
+      description: "Filter, pin, edit, or multi-select engines",
+      keywords: ["engines", "all engines", "search engines", "directory"],
+      badge: "Open",
+      icon: "grid",
+      action: { type: "open-all-engines" },
+    },
+    {
+      id: "cmd-new-engine",
+      label: "Add Custom Search Engine",
+      description: "Create a new %s or {query} shortcut",
+      keywords: [
+        "add engine",
+        "new engine",
+        "custom engine",
+        "create engine",
+        "shortcut add",
+      ],
+      badge: "Create",
+      icon: "plus",
+      action: { type: "new-engine" },
+    },
+    {
+      id: "cmd-notes",
+      label: "Open Notes",
+      description: "View, pin, or write local notes",
+      keywords: ["notes", "note", "scratchpad"],
+      badge: "Open",
+      icon: "notes",
+      action: { type: "open-workspace", tab: "notes" },
+    },
+    {
+      id: "cmd-bookmarks",
+      label: "Open Bookmarks",
+      description: "Browse or add saved bookmarks",
+      keywords: ["bookmarks", "bookmark", "saved links"],
+      badge: "Open",
+      icon: "bookmark",
+      action: { type: "open-workspace", tab: "bookmarks" },
+    },
+    {
+      id: "cmd-history",
+      label: "Open Search History",
+      description: "View or re-run past searches",
+      keywords: ["history", "search history", "past searches", "recent"],
+      badge: "Open",
+      icon: "history",
+      action: { type: "open-workspace", tab: "history" },
+    },
+    {
+      id: "cmd-presets",
+      label: "Open Saved Presets",
+      description: "Launch saved multi-engine search presets",
+      keywords: ["presets", "preset", "saved presets"],
+      badge: "Open",
+      icon: "preset",
+      action: { type: "open-workspace", tab: "presets" },
+    },
+    {
+      id: "cmd-toggle-clock",
+      label: "Toggle Clock",
+      description: "Show or hide the clock in the top-left corner",
+      keywords: ["clock", "toggle clock", "time", "show clock", "hide clock"],
+      badge: "Toggle",
+      icon: "clock",
+      activeLabel: settings.showClock ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "showClock",
+        label: "Clock",
+      },
+    },
+    {
+      id: "cmd-toggle-dock",
+      label: "Toggle Pinned Quick Dock",
+      description: "Show or hide favorite engine pills below the bar",
+      keywords: ["dock", "pinned", "quick dock", "toggle dock", "favorites"],
+      badge: "Toggle",
+      icon: "dock",
+      activeLabel: settings.showPinnedDock ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "showPinnedDock",
+        label: "Pinned dock",
+      },
+    },
+    {
+      id: "cmd-toggle-new-tab",
+      label: "Toggle Open in New Tab",
+      description: "Default single-engine searches to open in a new tab",
+      keywords: ["new tab", "open in new tab", "toggle new tab", "tabs"],
+      badge: "Toggle",
+      icon: "external",
+      activeLabel: settings.openInNewTabByDefault ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "openInNewTabByDefault",
+        label: "Open in new tab",
+      },
+    },
+    {
+      id: "cmd-clear-history",
+      label: "Clear Search History",
+      description: "Remove all saved search history locally",
+      keywords: ["clear history", "delete history", "wipe history"],
+      badge: "Action",
+      icon: "trash",
+      action: { type: "clear-history" },
+    },
+    {
+      id: "cmd-clear-favicons",
+      label: "Clear Favicon Cache",
+      description: "Purge cached site icons from IndexedDB",
+      keywords: ["clear favicon", "clear favicons", "favicon cache", "icons"],
+      badge: "Action",
+      icon: "monitor",
+      action: { type: "clear-favicons" },
+    },
+  ];
+
+  // Live wallpaper preset switches for the active theme
+  const wallpaperCommands: BuiltinCommand[] = WALLPAPER_PRESETS[
+    activeTheme
+  ].map((preset) => ({
+    id: `cmd-wp-${preset.id}`,
+    label: `Wallpaper: ${preset.label}`,
+    description: `Switch ${activeTheme} wallpaper to ${preset.label}`,
+    keywords: [
+      "wallpaper",
+      "wallpapers",
+      "background",
+      preset.label.toLowerCase(),
+      `wallpaper ${preset.label.toLowerCase()}`,
+    ],
+    badge: "Wallpaper",
+    icon: "image",
+    activeLabel:
+      activeWp.source === "preset" && activeWp.value === preset.id
+        ? "Active"
+        : undefined,
+    keepOpen: true,
+    action: {
+      type: "set-wallpaper",
+      theme: activeTheme,
+      presetId: preset.id,
+      label: preset.label,
+    },
+  }));
+
+  // Live accent color switches
+  const accentCommands: BuiltinCommand[] = ACCENT_SWATCHES.map((swatch) => ({
+    id: `cmd-accent-${swatch.label.toLowerCase()}`,
+    label: `Accent: ${swatch.label}`,
+    description: `Set accent color to ${swatch.hex}`,
+    keywords: [
+      "accent",
+      "color",
+      "accent color",
+      swatch.label.toLowerCase(),
+      `accent ${swatch.label.toLowerCase()}`,
+      swatch.hex.toLowerCase(),
+    ],
+    badge: "Color",
+    icon: "palette",
+    swatchColor: swatch.hex,
+    activeLabel:
+      settings.accentColor?.toLowerCase() === swatch.hex.toLowerCase()
+        ? "Active"
+        : undefined,
+    keepOpen: true,
+    action: { type: "set-accent", hex: swatch.hex, label: swatch.label },
+  }));
+
+  return [...core, ...wallpaperCommands, ...accentCommands];
+}
+
+/**
+ * Matches built-in commands conservatively (prefix / token-prefix) so normal
+ * web queries like "new york" or "study" are never hijacked.
+ */
+export function matchCommands(
+  commands: BuiltinCommand[],
+  rawQuery: string,
+  limit = 5,
+): MatchedCommand[] {
+  const query = rawQuery.trim().toLowerCase();
+  if (query.length < 3) return [];
+
+  const tokens = query.split(/\s+/).filter(Boolean);
+  const results: MatchedCommand[] = [];
+
+  for (const cmd of commands) {
+    const labelLower = cmd.label.toLowerCase();
+    const labelWords = labelLower.split(/[\s:]+/).filter(Boolean);
+    const allTerms = [...cmd.keywords, labelLower];
+
+    let bestScore = -1;
+
+    // 1. Exact keyword match (highest)
+    if (cmd.keywords.includes(query) || labelLower === query) {
+      bestScore = 240;
+    } else if (
+      cmd.keywords.some((kw) => kw.startsWith(query)) ||
+      labelLower.startsWith(query)
+    ) {
+      // Strong prefix match on keyword or full label
+      bestScore = 185 - Math.min(25, labelLower.length);
+    } else if (
+      tokens.length >= 2 &&
+      tokens.every((tok) =>
+        allTerms.some((term) =>
+          term.split(/[\s:]+/).some((w) => w.startsWith(tok)),
+        ),
+      )
+    ) {
+      // Multi-word query like "theme dark" or "wallpaper dusk" or "accent rose"
+      bestScore = 210;
+    } else if (
+      tokens.length === 1 &&
+      query.length >= 4 &&
+      labelWords.some((w) => w.startsWith(query))
+    ) {
+      bestScore = 150;
+    }
+
+    if (bestScore > 0) {
+      // Keep primary Settings / Theme / Wallpaper options ranked ahead of sub-items
+      if (cmd.badge === "Settings" || cmd.badge === "Open") bestScore += 8;
+      if (cmd.badge === "Wallpaper" || cmd.badge === "Color") bestScore -= 6;
+      results.push({ command: cmd, score: bestScore });
+    }
+  }
+
+  results.sort((a, b) => b.score - a.score);
+  return results.slice(0, limit);
+}

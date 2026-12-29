@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { AllEnginesDialog } from "@/components/AllEnginesDialog";
 import { CommandBar } from "@/components/CommandBar";
 import { EngineEditorDialog } from "@/components/EngineEditorDialog";
@@ -22,6 +23,7 @@ import {
 import { WallpaperBackdrop } from "@/components/WallpaperBackdrop";
 import { WorkspaceDrawer } from "@/components/WorkspaceDrawer";
 import { useMultiSearch } from "@/hooks/useMultiSearch";
+import type { CommandAction, SettingsTab, WorkspaceTab } from "@/lib/commands";
 import type { SearchEngine } from "@/lib/types";
 import { displayShortcut, matchesShortcut } from "@/lib/utils";
 import type { Route } from "./+types/home";
@@ -63,10 +65,68 @@ export default function Home() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingEngine, setEditingEngine] = useState<SearchEngine | null>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("notes");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("appearance");
   const [blockedTargets, setBlockedTargets] = useState<
     { label: string; url: string }[]
   >([]);
+
+  const handleRunCommand = (action: CommandAction) => {
+    switch (action.type) {
+      case "open-settings":
+        setSettingsTab(action.tab);
+        setSettingsOpen(true);
+        return;
+      case "set-theme":
+        ms.setTheme(action.theme);
+        toast(
+          `Theme: ${action.theme[0].toUpperCase()}${action.theme.slice(1)}`,
+        );
+        return;
+      case "cycle-theme":
+        ms.cycleTheme();
+        return;
+      case "set-accent":
+        ms.updateSettings({ accentColor: action.hex });
+        toast(`Accent: ${action.label}`);
+        return;
+      case "set-wallpaper":
+        ms.updateWallpaper(action.theme, {
+          source: "preset",
+          value: action.presetId,
+        });
+        toast(`Wallpaper: ${action.label}`);
+        return;
+      case "open-all-engines":
+        setAllEnginesInitialQuery("");
+        setAllEnginesOpen(true);
+        return;
+      case "new-engine":
+        setEditingEngine(null);
+        setEditorOpen(true);
+        return;
+      case "open-workspace":
+        setWorkspaceTab(action.tab);
+        setWorkspaceOpen(true);
+        return;
+      case "toggle-setting": {
+        const nextVal = !ms.settings[action.key];
+        ms.updateSettings({ [action.key]: nextVal });
+        toast(`${action.label}: ${nextVal ? "On" : "Off"}`);
+        return;
+      }
+      case "export-json":
+        ms.exportDataJson();
+        return;
+      case "clear-history":
+        ms.clearHistory();
+        return;
+      case "clear-favicons":
+        void ms.clearFaviconCache();
+        return;
+    }
+  };
 
   const now = useClock(ms.settings.showClock);
 
@@ -355,6 +415,7 @@ export default function Home() {
               setAllEnginesInitialQuery(q);
               setAllEnginesOpen(true);
             }}
+            onRunCommand={handleRunCommand}
             onPopupBlocked={setBlockedTargets}
           />
         </div>
@@ -510,6 +571,7 @@ export default function Home() {
       <WorkspaceDrawer
         open={workspaceOpen}
         onOpenChange={setWorkspaceOpen}
+        initialTab={workspaceTab}
         engines={ms.engines}
         notes={ms.notes}
         bookmarks={ms.bookmarks}
@@ -530,6 +592,7 @@ export default function Home() {
       <SettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
+        initialTab={settingsTab}
         settings={ms.settings}
         engines={ms.engines}
         onUpdateSettings={ms.updateSettings}

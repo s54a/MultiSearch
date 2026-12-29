@@ -9,8 +9,9 @@ import {
   StickyNote,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import type { WorkspaceTab } from "@/lib/commands";
 import { launchTargets } from "@/lib/launcher";
 import type {
   BookmarkItem,
@@ -37,6 +38,7 @@ import { Textarea } from "./ui/textarea";
 interface WorkspaceDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialTab?: WorkspaceTab;
   engines: SearchEngine[];
   notes: NoteItem[];
   bookmarks: BookmarkItem[];
@@ -57,6 +59,7 @@ interface WorkspaceDrawerProps {
 export function WorkspaceDrawer({
   open,
   onOpenChange,
+  initialTab = "notes",
   engines,
   notes,
   bookmarks,
@@ -76,6 +79,15 @@ export function WorkspaceDrawer({
   const [noteDraft, setNoteDraft] = useState("");
   const [bmTitle, setBmTitle] = useState("");
   const [bmUrl, setBmUrl] = useState("");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialTab);
+  const wasOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      setActiveTab(initialTab);
+    }
+    wasOpenRef.current = open;
+  }, [open, initialTab]);
 
   const sortedNotes = [...notes].sort(
     (a, b) =>
@@ -93,7 +105,11 @@ export function WorkspaceDrawer({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="notes" className="flex min-h-0 flex-1 flex-col">
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as WorkspaceTab)}
+          className="flex min-h-0 flex-1 flex-col"
+        >
           <div className="border-b border-border px-6 py-3">
             <TabsList className="w-full justify-start overflow-x-auto">
               <TabsTrigger value="notes">

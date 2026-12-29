@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import { evaluateCalc } from "../calc";
+import { buildBuiltinCommands, matchCommands } from "../commands";
 import { DEFAULT_ENGINES } from "../default-engines";
 import { matchEngines } from "../fuzzy";
+import { DEFAULT_SETTINGS } from "../storage";
 import { buildEngineUrl, parseQueryParams } from "../url-builder";
 
 test("fuzzy search ranks yb and yt to YouTube, v to YouTube Channel", () => {
@@ -38,4 +40,34 @@ test("safe calculator evaluates percentages and functions without eval", () => {
   expect(evaluateCalc("sqrt(144) + 3^2")?.value).toBe(21);
   expect(evaluateCalc("2026")).toBeNull();
   expect(evaluateCalc("wireless mouse")).toBeNull();
+});
+
+test("built-in commands match settings, themes, wallpapers, and toggles without hijacking normal queries", () => {
+  const cmds = buildBuiltinCommands(DEFAULT_SETTINGS);
+  expect(matchCommands(cmds, "settings")[0]?.command.id).toBe("cmd-settings");
+  expect(matchCommands(cmds, "dark")[0]?.command.id).toBe("cmd-theme-dark");
+  expect(matchCommands(cmds, "light")[0]?.command.id).toBe("cmd-theme-light");
+  expect(matchCommands(cmds, "terminal")[0]?.command.id).toBe(
+    "cmd-theme-terminal",
+  );
+  expect(matchCommands(cmds, "theme dark")[0]?.command.id).toBe(
+    "cmd-theme-dark",
+  );
+  expect(matchCommands(cmds, "wallpaper")[0]?.command.id).toBe(
+    "cmd-wallpaper-settings",
+  );
+  expect(matchCommands(cmds, "wallpaper dusk")[0]?.command.id).toBe(
+    "cmd-wp-dark-dusk-dune",
+  );
+  expect(matchCommands(cmds, "shortcuts")[0]?.command.id).toBe("cmd-shortcuts");
+  expect(matchCommands(cmds, "export")[0]?.command.id).toBe("cmd-export");
+  expect(matchCommands(cmds, "clear history")[0]?.command.id).toBe(
+    "cmd-clear-history",
+  );
+  expect(matchCommands(cmds, "notes")[0]?.command.id).toBe("cmd-notes");
+  // Short / normal queries never get hijacked
+  expect(matchCommands(cmds, "yt")).toHaveLength(0);
+  expect(matchCommands(cmds, "v")).toHaveLength(0);
+  expect(matchCommands(cmds, "new york")).toHaveLength(0);
+  expect(matchCommands(cmds, "study")).toHaveLength(0);
 });

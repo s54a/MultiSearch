@@ -6,19 +6,40 @@ import {
   Check,
   Clock,
   CornerDownLeft,
+  Download,
+  ExternalLink,
   Globe,
   Grid2x2,
+  Image as ImageIcon,
+  Keyboard,
   Link2,
+  Monitor,
+  Moon,
+  Palette,
+  PanelBottom,
   Plus,
   Search,
+  Settings,
   Share2,
+  Sparkles,
   StickyNote,
+  Sun,
+  Terminal,
+  Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { evaluateCalc } from "@/lib/calc";
+import {
+  type BuiltinCommand,
+  buildBuiltinCommands,
+  type CommandAction,
+  type CommandIcon,
+  matchCommands,
+} from "@/lib/commands";
 import { matchEngines, matchText } from "@/lib/fuzzy";
 import { launchTargets } from "@/lib/launcher";
 import { buildShareUrl } from "@/lib/storage";
@@ -65,11 +86,13 @@ export interface CommandBarProps {
     paramOverrides?: Record<string, Record<string, string>>,
   ) => void;
   onOpenAllEngines: (currentQuery: string) => void;
+  onRunCommand: (action: CommandAction) => void;
   onPopupBlocked: (blocked: { label: string; url: string }[]) => void;
 }
 
 type DropdownItem =
   | { kind: "calc"; id: string; expression: string; formatted: string }
+  | { kind: "command"; id: string; command: BuiltinCommand }
   | { kind: "engine"; id: string; engine: SearchEngine; indices: number[] }
   | { kind: "history"; id: string; entry: HistoryEntry; label: string }
   | { kind: "bookmark"; id: string; bookmark: BookmarkItem }
@@ -79,6 +102,68 @@ type DropdownItem =
   | { kind: "preset"; id: string; preset: SavedPreset }
   | { kind: "direct-url"; id: string; url: string }
   | { kind: "search-default"; id: string; query: string };
+
+function CommandGlyph({
+  icon,
+  swatchColor,
+}: {
+  icon: CommandIcon;
+  swatchColor?: string;
+}) {
+  if (swatchColor) {
+    return (
+      <span
+        className="h-4 w-4 rounded-full shadow-[0_0_0_1px_rgba(255,255,255,0.22)]"
+        style={{ backgroundColor: swatchColor }}
+      />
+    );
+  }
+  const cls = "h-4 w-4";
+  switch (icon) {
+    case "settings":
+      return <Settings className={cls} />;
+    case "palette":
+      return <Palette className={cls} />;
+    case "moon":
+      return <Moon className={cls} />;
+    case "sun":
+      return <Sun className={cls} />;
+    case "terminal":
+      return <Terminal className={cls} />;
+    case "image":
+      return <ImageIcon className={cls} />;
+    case "keyboard":
+      return <Keyboard className={cls} />;
+    case "download":
+      return <Download className={cls} />;
+    case "upload":
+      return <Upload className={cls} />;
+    case "grid":
+      return <Grid2x2 className={cls} />;
+    case "plus":
+      return <Plus className={cls} />;
+    case "notes":
+      return <StickyNote className={cls} />;
+    case "bookmark":
+      return <Bookmark className={cls} />;
+    case "history":
+      return <Clock className={cls} />;
+    case "preset":
+      return <Link2 className={cls} />;
+    case "clock":
+      return <Clock className={cls} />;
+    case "dock":
+      return <PanelBottom className={cls} />;
+    case "external":
+      return <ExternalLink className={cls} />;
+    case "trash":
+      return <Trash2 className={cls} />;
+    case "sparkles":
+      return <Sparkles className={cls} />;
+    case "monitor":
+      return <Monitor className={cls} />;
+  }
+}
 
 function HighlightedText({
   text,
@@ -124,6 +209,7 @@ export function CommandBar({
   onAddBookmark,
   onSavePreset,
   onOpenAllEngines,
+  onRunCommand,
   onPopupBlocked,
 }: CommandBarProps) {
   const [paramOverrides, setParamOverrides] = useState<
@@ -182,6 +268,12 @@ export function CommandBar({
     if (mode.type !== "search" || selectedIds.length > 0) return null;
     return evaluateCalc(rawInput);
   }, [mode.type, selectedIds.length, rawInput]);
+
+  // Built-in quick actions (settings, themes, wallpapers, accents, toggles, etc.)
+  const builtinCommands = useMemo(
+    () => buildBuiltinCommands(settings),
+    [settings],
+  );
 
   // Build clean, tightly capped dropdown items
   const items = useMemo<DropdownItem[]>(() => {
@@ -367,14 +459,62 @@ export function CommandBar({
       });
     }
 
-    // Engine fuzzy matches (e.g., "yb" -> YouTube, "v" -> YouTube Channel!)
+    // Engine & built-in command matching (exact engine shortcuts always win!)
     const engineHits = matchEngines(engines, trimmed, Math.min(4, cap));
+    const commandHits = matchCommands(
+      builtinCommands,
+      trimmed,
+      Math.max(3, cap - 1),
+    );
+    const hasExactEngineShortcut =
+      engineHits.length > 0 &&
+      engineHits[0].item.shortcut.toLowerCase() === trimmed.toLowerCase();
+
+    if (commandHits.length > 0 && !hasExactEngineShortcut) {
+      // Reserve 1 slot for "Search ... on Google" so web search is always accessible
+      const cmdLimit = Math.min(commandHits.length, Math.max(1, cap - 1));
+      for (const hit of commandHits.slice(0, cmdLimit)) {
+        list.push({
+          kind: "command",
+          id: hit.command.id,
+          command: hit.command,
+        });
+      }
+      if (list.length < cap - 1) {
+        for (const hit of engineHits.slice(0, cap - 1 - list.length)) {
+          list.push({
+            kind: "engine",
+            id: `eng-${hit.item.id}`,
+            engine: hit.item,
+            indices: hit.indices,
+          });
+        }
+      }
+      list.push({
+        kind: "search-default",
+        id: "search-default",
+        query: trimmed,
+      });
+      return list.slice(0, cap);
+    }
+
+    // Engine fuzzy matches (e.g., "yb" -> YouTube, "v" -> YouTube Channel!)
     for (const hit of engineHits) {
       list.push({
         kind: "engine",
         id: `eng-${hit.item.id}`,
         engine: hit.item,
         indices: hit.indices,
+      });
+    }
+
+    // Any secondary command hits
+    for (const hit of commandHits) {
+      if (list.length >= cap - 1) break;
+      list.push({
+        kind: "command",
+        id: hit.command.id,
+        command: hit.command,
       });
     }
 
@@ -425,6 +565,7 @@ export function CommandBar({
     mode,
     selectedIds,
     engines,
+    builtinCommands,
     rawInput,
     calcResult,
     history,
@@ -510,6 +651,17 @@ export function CommandBar({
       case "calc": {
         void navigator.clipboard?.writeText(item.formatted);
         toast.success(`Copied ${item.formatted}`);
+        return;
+      }
+      case "command": {
+        onRunCommand(item.command.action);
+        if (!item.command.keepOpen) {
+          setRawInput("");
+          setFocused(false);
+          inputRef.current?.blur();
+        } else {
+          inputRef.current?.focus();
+        }
         return;
       }
       case "engine": {
@@ -789,8 +941,12 @@ export function CommandBar({
         return;
       }
 
-      // If user selected a specific history item via Arrow keys, run it
+      // If user selected a specific history item or built-in command, run it
       const highlighted = items[activeIndex];
+      if (highlighted?.kind === "command") {
+        executeItem(highlighted, forceNewTab);
+        return;
+      }
       if (activeIndex > 0 && highlighted && highlighted.kind !== "engine") {
         executeItem(highlighted, forceNewTab);
         return;
@@ -1183,6 +1339,52 @@ export function CommandBar({
                           </span>
                         </span>
                         <span className="ms-kbd">Copy</span>
+                      </button>
+                    );
+                  }
+
+                  if (item.kind === "command") {
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        onClick={() => executeItem(item)}
+                        className={rowCls}
+                      >
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-chip bg-accent-soft text-accent">
+                          <CommandGlyph
+                            icon={item.command.icon}
+                            swatchColor={item.command.swatchColor}
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-2">
+                            <span className="truncate font-medium">
+                              {item.command.label}
+                            </span>
+                            {item.command.activeLabel && (
+                              <span
+                                className={cn(
+                                  "rounded px-1.5 py-0.5 text-[10px] font-semibold",
+                                  item.command.activeLabel === "Off"
+                                    ? "bg-muted text-muted-foreground"
+                                    : "bg-accent-soft text-accent",
+                                )}
+                              >
+                                {item.command.activeLabel}
+                              </span>
+                            )}
+                          </span>
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {item.command.description}
+                          </span>
+                        </span>
+                        <span className="hidden rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline">
+                          {item.command.badge}
+                        </span>
+                        <span className="ms-kbd">↵</span>
                       </button>
                     );
                   }
