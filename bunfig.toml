@@ -1,0 +1,7 @@
+[fmt]
+sortImports = true
+sortPackageJson = true
+
+[fmt.sortTailwindcss]
+stylesheet = "./apps/web/app/app.css"
+functions = ["cn", "cva", "clsx", "twMerge"]
