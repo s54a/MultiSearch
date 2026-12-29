@@ -14,8 +14,8 @@ interface EngineIconProps {
 }
 
 /**
- * Displays a crisp favicon with optional local IndexedDB caching.
- * Falls back cleanly to a tinted monogram badge when offline or blocked.
+ * Displays a crisp favicon with instant paint, DuckDuckGo fallback,
+ * optional local IndexedDB caching, and a monogram fallback when offline.
  */
 export function EngineIcon({
   name,
@@ -26,28 +26,30 @@ export function EngineIcon({
   className,
 }: EngineIconProps) {
   const domain = extractDomain(url);
-  const remoteSrc =
+  const primarySrc =
     iconUrl ||
     `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+  const fallbackSrc = `https://icons.duckduckgo.com/ip3/${encodeURIComponent(domain)}.ico`;
 
-  const [src, setSrc] = useState<string | null>(
-    () => memoryCache.get(domain) ?? null,
+  const [src, setSrc] = useState<string>(
+    () => memoryCache.get(domain) ?? primarySrc,
   );
-  const [failed, setFailed] = useState(false);
+  const [stage, setStage] = useState<"primary" | "fallback" | "monogram">(
+    "primary",
+  );
 
   useEffect(() => {
     let active = true;
-    setFailed(false);
+    setStage("primary");
 
     if (memoryCache.has(domain)) {
       setSrc(memoryCache.get(domain)!);
       return;
     }
 
-    if (!cacheLocally) {
-      setSrc(remoteSrc);
-      return;
-    }
+    setSrc(primarySrc);
+
+    if (!cacheLocally) return;
 
     void getCachedFavicon(domain).then((cached) => {
       if (!active) return;
@@ -56,11 +58,9 @@ export function EngineIcon({
         setSrc(cached);
         return;
       }
-      // Show remote immediately while opportunistically trying to cache locally
-      setSrc(remoteSrc);
 
-      // Best-effort local caching (some hosts block CORS; if so we still display via <img>)
-      fetch(remoteSrc, { mode: "cors" })
+      // Best-effort local caching (if CORS blocks fetch, <img> still renders fine)
+      fetch(primarySrc, { mode: "cors" })
         .then((res) => (res.ok ? res.blob() : null))
         .then((blob) => {
           if (!blob || !active) return;
@@ -75,14 +75,23 @@ export function EngineIcon({
           reader.readAsDataURL(blob);
         })
         .catch(() => {
-          // CORS blocked on fetch; <img> src still works smoothly
+          // CORS blocked on fetch; <img> still loads directly
         });
     });
 
     return () => {
       active = false;
     };
-  }, [domain, remoteSrc, cacheLocally]);
+  }, [domain, primarySrc, cacheLocally]);
+
+  const handleError = () => {
+    if (stage === "primary" && src !== fallbackSrc) {
+      setStage("fallback");
+      setSrc(fallbackSrc);
+    } else {
+      setStage("monogram");
+    }
+  };
 
   const sizeClass =
     size === "sm"
@@ -91,7 +100,7 @@ export function EngineIcon({
         ? "h-8 w-8 text-xs rounded-[8px]"
         : "h-5 w-5 text-[10px] rounded-[5px]";
 
-  if (!src || failed) {
+  if (stage === "monogram") {
     return (
       <span
         aria-hidden="true"
@@ -120,7 +129,7 @@ export function EngineIcon({
         alt=""
         loading="lazy"
         decoding="async"
-        onError={() => setFailed(true)}
+        onError={handleError}
         className="h-full w-full object-contain p-[1px]"
       />
     </span>
