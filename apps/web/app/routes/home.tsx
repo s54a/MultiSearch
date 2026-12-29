@@ -182,6 +182,19 @@ export default function Home() {
     window.setTimeout(() => focusCommandBar(), 20);
   };
 
+  // Focus the command bar reliably as soon as Zen search overlay mounts
+  useEffect(() => {
+    if (!zenSearchOpen) return;
+    const raf = window.requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      const end = el.value.length;
+      el.setSelectionRange(end, end);
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [zenSearchOpen]);
+
   const { sharedDraft, engines, clearSharedDraft, settings, cycleTheme } = ms;
 
   // Hydrate command bar from shareable URL query (?e=...&q=...)
@@ -258,28 +271,32 @@ export default function Home() {
         return;
       }
 
-      // Zen Mode: typing ANY printable key wakes the search bar and captures that first key!
+      // Zen Mode: typing ANY printable key wakes the search bar AND never drops rapid follow-up keys!
       if (
         settings.zenMode &&
-        !zenSearchOpen &&
         !inInput &&
         !anyDialogOpen &&
         !event.ctrlKey &&
         !event.metaKey &&
         !event.altKey &&
         event.key.length === 1 &&
-        event.key !== " "
+        (zenSearchOpen || event.key !== " ")
       ) {
         event.preventDefault();
-        const firstChar = event.key;
-        setZenSearchOpen(true);
-        setRawInput(firstChar);
-        window.setTimeout(() => {
+        const ch = event.key;
+        if (!zenSearchOpen) {
+          setZenSearchOpen(true);
+          setRawInput(ch);
+        } else {
+          setRawInput((prev) => prev + ch);
+        }
+        window.requestAnimationFrame(() => {
           const el = inputRef.current;
           if (!el) return;
           el.focus({ preventScroll: true });
-          el.setSelectionRange(el.value.length, el.value.length);
-        }, 20);
+          const end = el.value.length;
+          el.setSelectionRange(end, end);
+        });
         return;
       }
 
@@ -468,14 +485,13 @@ export default function Home() {
             : "relative z-10 flex flex-1 flex-col items-center px-4 pb-20 pt-[14vh] sm:pt-[18vh]"
         }
       >
-        <AnimatePresence mode="wait" initial={false}>
+        <AnimatePresence initial={false}>
           {zenResting ? (
             <motion.div
               key="zen-stage"
               initial={{ opacity: 0, scale: 0.985 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.985 }}
-              transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
+              transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
               className="flex max-w-2xl flex-col items-center gap-3 select-none"
             >
               {ms.settings.zenShowClock && now && (
@@ -505,8 +521,7 @@ export default function Home() {
               key="search-stage"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 6 }}
-              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
               className="flex w-full flex-col items-center"
             >
               {!ms.settings.zenMode && (
@@ -561,6 +576,7 @@ export default function Home() {
                   }}
                   onRunCommand={handleRunCommand}
                   onPopupBlocked={setBlockedTargets}
+                  autoFocus={ms.settings.zenMode && zenSearchOpen}
                   onDismissZen={() => {
                     if (ms.settings.zenMode) setZenSearchOpen(false);
                   }}

@@ -69,7 +69,16 @@ export function useMultiSearch() {
       const existingIds = new Set(nextEngines.map((e) => e.id));
       const additions = DEFAULT_ENGINES.filter((e) => !existingIds.has(e.id));
       if (additions.length > 0) {
-        nextEngines = [...additions, ...nextEngines];
+        const googleIdx = nextEngines.findIndex((e) => e.id === "google");
+        if (googleIdx >= 0) {
+          nextEngines = [
+            ...nextEngines.slice(0, googleIdx + 1),
+            ...additions,
+            ...nextEngines.slice(googleIdx + 1),
+          ];
+        } else {
+          nextEngines = [...additions, ...nextEngines];
+        }
       }
       nextSettings.seedVersion = CURRENT_SEED_VERSION;
     }

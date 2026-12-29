@@ -89,6 +89,7 @@ export interface CommandBarProps {
   onRunCommand: (action: CommandAction) => void;
   onPopupBlocked: (blocked: { label: string; url: string }[]) => void;
   onDismissZen?: () => void;
+  autoFocus?: boolean;
 }
 
 type DropdownItem =
@@ -213,6 +214,7 @@ export function CommandBar({
   onRunCommand,
   onPopupBlocked,
   onDismissZen,
+  autoFocus = false,
 }: CommandBarProps) {
   const [paramOverrides, setParamOverrides] = useState<
     Record<string, Record<string, string>>
@@ -1069,6 +1071,7 @@ export function CommandBar({
           <input
             ref={inputRef}
             type="text"
+            autoFocus={autoFocus}
             value={rawInput}
             onChange={(e) => setRawInput(e.target.value)}
             onFocus={() => setFocused(true)}
