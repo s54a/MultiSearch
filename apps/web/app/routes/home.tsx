@@ -460,8 +460,16 @@ export default function Home() {
               </kbd>{" "}
               to search · <kbd className="ms-kbd">@</kbd> for all engines
             </span>
-            <span className="ml-auto tabular-nums">
-              {ms.engines.length} engines · local-first
+            <span className="ml-auto flex items-center gap-3 tabular-nums">
+              <span>{ms.engines.length} engines · local-first</span>
+              <a
+                href="https://github.com/s54a/MultiSearch"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-muted-foreground transition-colors hover:text-foreground"
+              >
+                GitHub
+              </a>
             </span>
           </>
         )}
