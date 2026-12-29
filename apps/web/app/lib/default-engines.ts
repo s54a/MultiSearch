@@ -80,7 +80,16 @@ export const DEFAULT_ENGINES: SearchEngine[] = [
     category: "Search",
   },
 
-  // ── AI Assistants (Screenshot 2) ────────────────────────────────────
+  // ── AI Assistants (Screenshot 2 + ChatGPT) ──────────────────────────
+  {
+    id: "chatgpt",
+    name: "ChatGPT",
+    shortcut: "gpt",
+    url: "https://chatgpt.com/?q=%s",
+    category: "AI",
+    pinned: true,
+    aliases: ["chatgpt", "openai", "ai", "chat"],
+  },
   {
     id: "claude",
     name: "Claude",

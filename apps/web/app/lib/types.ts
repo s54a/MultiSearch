@@ -111,6 +111,10 @@ export interface ShortcutMap {
 
 export interface AppSettings {
   theme: ThemeId;
+  /** Optional custom accent color override (hex, e.g. "#38bdf8") */
+  accentColor?: string;
+  /** Tracks seed engine migrations for existing browsers */
+  seedVersion?: number;
   defaultEngineId: string;
   /** Default behavior on plain Enter (false = same tab, true = new tab) */
   openInNewTabByDefault: boolean;

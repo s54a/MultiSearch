@@ -30,8 +30,12 @@ export const DEFAULT_SHORTCUTS: ShortcutMap = {
   cycleTheme: "Alt+T",
 };
 
+export const CURRENT_SEED_VERSION = 2;
+
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
+  accentColor: undefined,
+  seedVersion: CURRENT_SEED_VERSION,
   defaultEngineId: "google",
   openInNewTabByDefault: false,
   multiEngineTrigger: "!",

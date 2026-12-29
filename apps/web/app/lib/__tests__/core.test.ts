@@ -9,6 +9,7 @@ test("fuzzy search ranks yb and yt to YouTube, v to YouTube Channel", () => {
   expect(matchEngines(DEFAULT_ENGINES, "yb", 1)[0]?.item.id).toBe("youtube");
   expect(matchEngines(DEFAULT_ENGINES, "v", 1)[0]?.item.id).toBe("yt-channel");
   expect(matchEngines(DEFAULT_ENGINES, "cl", 1)[0]?.item.id).toBe("claude");
+  expect(matchEngines(DEFAULT_ENGINES, "gpt", 1)[0]?.item.id).toBe("chatgpt");
   expect(matchEngines(DEFAULT_ENGINES, "npm", 1)[0]?.item.id).toBe("npmx");
   expect(matchEngines(DEFAULT_ENGINES, "z", 1)[0]?.item.id).toBe("z-ai");
 });

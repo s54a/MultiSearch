@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { applyAccentColor } from "@/lib/accent";
 import { DEFAULT_ENGINES } from "@/lib/default-engines";
 import {
   clearCachedFavicons,
@@ -8,6 +9,7 @@ import {
   saveWallpaperBlob,
 } from "@/lib/idb";
 import {
+  CURRENT_SEED_VERSION,
   DEFAULT_SETTINGS,
   STORAGE_KEYS,
   createExportBundle,
@@ -56,7 +58,18 @@ export function useMultiSearch() {
   // Hydrate strictly on the client so SSG prerender stays deterministic
   useEffect(() => {
     const nextSettings = loadSettings();
-    const nextEngines = loadEngines();
+    let nextEngines = loadEngines();
+
+    // One-time additive seed merge when new default engines ship (e.g. ChatGPT)
+    if ((nextSettings.seedVersion ?? 1) < CURRENT_SEED_VERSION) {
+      const existingIds = new Set(nextEngines.map((e) => e.id));
+      const additions = DEFAULT_ENGINES.filter((e) => !existingIds.has(e.id));
+      if (additions.length > 0) {
+        nextEngines = [...additions, ...nextEngines];
+      }
+      nextSettings.seedVersion = CURRENT_SEED_VERSION;
+    }
+
     setSettings(nextSettings);
     setEngines(nextEngines);
     setPresets(loadPresets());
@@ -64,6 +77,7 @@ export function useMultiSearch() {
     setBookmarks(loadBookmarks());
     setHistory(loadHistory());
     document.documentElement.dataset.theme = nextSettings.theme;
+    applyAccentColor(nextSettings.accentColor);
 
     const share = parseShareUrl();
     if (share) {
@@ -97,11 +111,12 @@ export function useMultiSearch() {
     };
   }, []);
 
-  // Sync theme attribute to <html>
+  // Sync theme attribute & custom accent color to <html>
   useEffect(() => {
     if (!hydrated) return;
     document.documentElement.dataset.theme = settings.theme;
-  }, [settings.theme, hydrated]);
+    applyAccentColor(settings.accentColor);
+  }, [settings.theme, settings.accentColor, hydrated]);
 
   // Persist slices after hydration
   useEffect(() => {
