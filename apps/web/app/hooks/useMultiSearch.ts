@@ -81,23 +81,24 @@ export function useMultiSearch() {
           nextEngines = [...additions, ...nextEngines];
         }
       }
-      // Upgrade built-in Google Translate template to interactive {tl} language picker
-      const defaultTranslate = DEFAULT_ENGINES.find(
-        (e) => e.id === "translate",
-      );
-      if (defaultTranslate) {
-        nextEngines = nextEngines.map((e) =>
-          e.id === "translate" && !e.isCustom && !e.params?.length
-            ? {
-                ...e,
-                url: defaultTranslate.url,
-                aliases: defaultTranslate.aliases,
-                params: defaultTranslate.params,
-              }
-            : e,
-        );
-      }
       nextSettings.seedVersion = CURRENT_SEED_VERSION;
+    }
+
+    // Ensure built-in Google Translate always has the interactive {tl} language picker
+    const defaultTranslate = DEFAULT_ENGINES.find((e) => e.id === "translate");
+    if (defaultTranslate) {
+      nextEngines = nextEngines.map((e) =>
+        e.id === "translate" &&
+        !e.isCustom &&
+        !e.params?.some((p) => p.requiredStep)
+          ? {
+              ...e,
+              url: defaultTranslate.url,
+              aliases: defaultTranslate.aliases,
+              params: defaultTranslate.params,
+            }
+          : e,
+      );
     }
 
     setSettings(nextSettings);
