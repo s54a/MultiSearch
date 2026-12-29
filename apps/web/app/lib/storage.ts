@@ -30,7 +30,7 @@ export const DEFAULT_SHORTCUTS: ShortcutMap = {
   cycleTheme: "Alt+T",
 };
 
-export const CURRENT_SEED_VERSION = 2;
+export const CURRENT_SEED_VERSION = 3;
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
@@ -81,9 +81,12 @@ export function writeJson<T>(key: string, value: T): void {
 
 export function loadSettings(): AppSettings {
   const stored = readJson<Partial<AppSettings>>(STORAGE_KEYS.settings, {});
+  const hasStored = Object.keys(stored).length > 0;
   return {
     ...DEFAULT_SETTINGS,
     ...stored,
+    // Preserve missing seedVersion as 0 for pre-migration browsers so additive seeds run once.
+    seedVersion: stored.seedVersion ?? (hasStored ? 0 : CURRENT_SEED_VERSION),
     wallpapers: {
       dark: { ...DEFAULT_WALLPAPERS.dark, ...stored.wallpapers?.dark },
       light: { ...DEFAULT_WALLPAPERS.light, ...stored.wallpapers?.light },
