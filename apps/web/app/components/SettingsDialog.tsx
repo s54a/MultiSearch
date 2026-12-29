@@ -10,6 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { ACCENT_SWATCHES, normalizeHex } from "@/lib/accent";
 import type {
   AppSettings,
   SearchEngine,
@@ -82,6 +83,7 @@ export function SettingsDialog({
     settings.theme,
   );
   const [urlDraft, setUrlDraft] = useState("");
+  const [hexDraft, setHexDraft] = useState(settings.accentColor ?? "");
   const [recordingKey, setRecordingKey] = useState<keyof ShortcutMap | null>(
     null,
   );
@@ -306,6 +308,83 @@ export function SettingsDialog({
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Custom Accent Color Picker */}
+            <div className="border-t border-border pt-4">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Accent Color
+                </p>
+                {settings.accentColor && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateSettings({ accentColor: undefined });
+                      setHexDraft("");
+                    }}
+                    className="ms-btn text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    Reset to theme default
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {ACCENT_SWATCHES.map((swatch) => {
+                  const selected =
+                    settings.accentColor?.toLowerCase() ===
+                    swatch.hex.toLowerCase();
+                  return (
+                    <button
+                      key={swatch.hex}
+                      type="button"
+                      title={`${swatch.label} (${swatch.hex})`}
+                      aria-label={`Set accent color to ${swatch.label}`}
+                      onClick={() => {
+                        onUpdateSettings({ accentColor: swatch.hex });
+                        setHexDraft(swatch.hex);
+                      }}
+                      className={cn(
+                        "ms-btn h-7 w-7 rounded-full shadow-[0_0_0_1px_rgba(255,255,255,0.2)]",
+                        selected &&
+                          "scale-110 shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--fg)]",
+                      )}
+                      style={{ backgroundColor: swatch.hex }}
+                    />
+                  );
+                })}
+
+                <div className="ml-auto flex items-center gap-2">
+                  <label className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-chip shadow-[0_0_0_1px_var(--border-strong)]">
+                    <input
+                      type="color"
+                      aria-label="Pick custom accent color"
+                      value={settings.accentColor ?? "#38bdf8"}
+                      onChange={(e) => {
+                        const hex = e.target.value;
+                        onUpdateSettings({ accentColor: hex });
+                        setHexDraft(hex);
+                      }}
+                      className="h-12 w-12 cursor-pointer border-0 bg-transparent p-0"
+                    />
+                  </label>
+                  <Input
+                    value={hexDraft}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setHexDraft(val);
+                      const valid = normalizeHex(val);
+                      if (valid) {
+                        onUpdateSettings({ accentColor: valid });
+                      }
+                    }}
+                    placeholder="#38bdf8"
+                    aria-label="Accent color hex code"
+                    className="h-8 w-24 font-mono text-xs"
+                  />
+                </div>
               </div>
             </div>
 

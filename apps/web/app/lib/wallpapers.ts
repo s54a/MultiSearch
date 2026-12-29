@@ -13,12 +13,12 @@ export const WALLPAPER_PRESETS: Record<ThemeId, WallpaperPreset[]> = {
   dark: [
     {
       id: "dark-obsidian-ember",
-      label: "Obsidian Ember",
+      label: "Obsidian Sky",
       kind: "gradient",
       value:
-        "radial-gradient(ellipse 80% 55% at 50% -10%, rgba(245, 165, 36, 0.2), transparent 60%), radial-gradient(ellipse 65% 50% at 88% 85%, rgba(18, 72, 82, 0.32), transparent 60%), radial-gradient(ellipse 60% 45% at 10% 78%, rgba(44, 34, 24, 0.45), transparent 65%), linear-gradient(180deg, #0b0d11 0%, #090a0d 100%)",
+        "radial-gradient(ellipse 80% 55% at 50% -10%, rgba(56, 189, 248, 0.16), transparent 60%), radial-gradient(ellipse 65% 50% at 88% 85%, rgba(18, 72, 92, 0.28), transparent 60%), radial-gradient(ellipse 60% 45% at 10% 78%, rgba(20, 32, 46, 0.4), transparent 65%), linear-gradient(180deg, #0b0d11 0%, #090a0d 100%)",
       preview:
-        "radial-gradient(circle at 50% 0%, rgba(245,165,36,0.35), transparent 60%), linear-gradient(160deg, #10141c, #08090c)",
+        "radial-gradient(circle at 50% 0%, rgba(56,189,248,0.32), transparent 60%), linear-gradient(160deg, #0f1724, #08090c)",
     },
     {
       id: "dark-night-alpine",

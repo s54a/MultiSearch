@@ -15,8 +15,20 @@ const THEME_INIT_SCRIPT = `
 (() => {
   try {
     const raw = localStorage.getItem("multisearch:v2:settings");
-    const theme = raw ? (JSON.parse(raw).theme || "dark") : "dark";
-    document.documentElement.dataset.theme = theme;
+    const parsed = raw ? JSON.parse(raw) : {};
+    document.documentElement.dataset.theme = parsed.theme || "dark";
+    if (parsed.accentColor && /^#[0-9a-fA-F]{6}$/.test(parsed.accentColor)) {
+      const hex = parsed.accentColor;
+      const n = parseInt(hex.slice(1), 16);
+      const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      const s = document.documentElement.style;
+      s.setProperty("--accent", hex);
+      s.setProperty("--accent-fg", lum > 0.55 ? "#081018" : "#f8fafc");
+      s.setProperty("--accent-soft", "rgba(" + r + "," + g + "," + b + ",0.16)");
+      s.setProperty("--surface-active", "rgba(" + r + "," + g + "," + b + ",0.14)");
+      s.setProperty("--ring", "rgba(" + r + "," + g + "," + b + ",0.52)");
+    }
   } catch {
     document.documentElement.dataset.theme = "dark";
   }
