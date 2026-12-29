@@ -92,7 +92,10 @@ const ACCENT_VARS = [
   "--command-shadow-focused",
 ] as const;
 
-export function applyAccentColor(accentColor?: string | null): void {
+export function applyAccentColor(
+  accentColor?: string | null,
+  theme: ThemeId = "dark",
+): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   const normalized = accentColor ? normalizeHex(accentColor) : null;
@@ -101,22 +104,40 @@ export function applyAccentColor(accentColor?: string | null): void {
     return;
   }
 
-  const rgb = hexToRgb(normalized);
-  if (!rgb) return;
-  const fg = readableForeground(normalized);
-  const soft = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.16)`;
-  const active = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.14)`;
-  const ring = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.52)`;
-  const glow = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.28)`;
-  const outline = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.62)`;
+  // Clamp washed-out light accents on light theme (e.g. Silver #e4e4e7 on white)
+  // and ultra-dark accents on dark/terminal themes so icons, text, and focus rings stay crisp.
+  let uiHex = normalized;
+  const lum = relativeLuminance(normalized);
+  if (theme === "light" && lum > 0.52) {
+    uiHex = mixHex(normalized, "#0f172a", 0.58);
+  } else if (theme !== "light" && lum < 0.06) {
+    uiHex = mixHex(normalized, "#f8fafc", 0.55);
+  }
 
-  root.style.setProperty("--accent", normalized);
+  const rgb = hexToRgb(uiHex);
+  if (!rgb) return;
+  const fg = readableForeground(uiHex);
+  const softAlpha = theme === "light" ? 0.14 : 0.16;
+  const activeAlpha = theme === "light" ? 0.18 : 0.14;
+  const ringAlpha = theme === "light" ? 0.58 : 0.52;
+  const outlineAlpha = theme === "light" ? 0.72 : 0.62;
+  const glowAlpha = theme === "light" ? 0.22 : 0.28;
+
+  const soft = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${softAlpha})`;
+  const active = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${activeAlpha})`;
+  const ring = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${ringAlpha})`;
+  const glow = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${glowAlpha})`;
+  const outline = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${outlineAlpha})`;
+
+  root.style.setProperty("--accent", uiHex);
   root.style.setProperty("--accent-fg", fg);
   root.style.setProperty("--accent-soft", soft);
   root.style.setProperty("--surface-active", active);
   root.style.setProperty("--ring", ring);
   root.style.setProperty(
     "--command-shadow-focused",
-    `0 32px 84px -18px rgba(0, 0, 0, 0.72), 0 12px 32px -10px rgba(0, 0, 0, 0.45), 0 0 0 1.5px ${outline}, 0 0 36px -6px ${glow}, inset 0 1px 0 rgba(255, 255, 255, 0.16)`,
+    theme === "light"
+      ? `0 28px 72px -20px rgba(20, 22, 28, 0.28), 0 12px 28px -10px ${glow}, 0 0 0 1.5px ${outline}, 0 0 28px -6px ${glow}, inset 0 1px 0 rgba(255, 255, 255, 0.96)`
+      : `0 32px 84px -18px rgba(0, 0, 0, 0.76), 0 12px 32px -10px rgba(0, 0, 0, 0.48), 0 0 0 1.5px ${outline}, 0 0 36px -6px ${glow}, inset 0 1px 0 rgba(255, 255, 255, 0.16)`,
   );
 }

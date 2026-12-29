@@ -26,6 +26,7 @@ import { WorkspaceDrawer } from "@/components/WorkspaceDrawer";
 import { useMultiSearch } from "@/hooks/useMultiSearch";
 import { resolveEffectiveAccent } from "@/lib/brand";
 import type { CommandAction, SettingsTab, WorkspaceTab } from "@/lib/commands";
+import { getZenQuote } from "@/lib/quotes";
 import type { SearchEngine } from "@/lib/types";
 import { displayShortcut, matchesShortcut } from "@/lib/utils";
 import type { Route } from "./+types/home";
@@ -41,15 +42,16 @@ export function meta({}: Route.MetaArgs) {
   ];
 }
 
-function useClock(enabled: boolean) {
+function useClock(enabled: boolean, showSeconds: boolean) {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
     setNow(new Date());
-    const timer = window.setInterval(() => setNow(new Date()), 1000 * 15);
+    const intervalMs = showSeconds ? 1000 : 15000;
+    const timer = window.setInterval(() => setNow(new Date()), intervalMs);
     return () => window.clearInterval(timer);
-  }, [enabled]);
+  }, [enabled, showSeconds]);
 
   return now;
 }
@@ -70,6 +72,7 @@ export default function Home() {
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("notes");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("appearance");
+  const [zenSearchOpen, setZenSearchOpen] = useState(false);
   const [blockedTargets, setBlockedTargets] = useState<
     { label: string; url: string }[]
   >([]);
@@ -97,8 +100,20 @@ export default function Home() {
         ms.updateWallpaper(action.theme, {
           source: "preset",
           value: action.presetId,
+          unsplashCredit: undefined,
         });
         toast(`Wallpaper: ${action.label}`);
+        return;
+      case "set-custom-wallpaper":
+        ms.updateWallpaper(action.theme, {
+          source: "custom",
+          value: action.customId,
+          unsplashCredit: undefined,
+        });
+        toast(`Wallpaper: ${action.label}`);
+        return;
+      case "load-unsplash":
+        void ms.loadUnsplashWallpaper(action.theme, action.category);
         return;
       case "open-all-engines":
         setAllEnginesInitialQuery("");
@@ -115,6 +130,14 @@ export default function Home() {
       case "toggle-setting": {
         const nextVal = !ms.settings[action.key];
         ms.updateSettings({ [action.key]: nextVal });
+        if (action.key === "zenMode") {
+          setZenSearchOpen(false);
+          if (nextVal) {
+            setRawInput("");
+            setSelectedIds([]);
+            inputRef.current?.blur();
+          }
+        }
         toast(`${action.label}: ${nextVal ? "On" : "Off"}`);
         return;
       }
@@ -130,7 +153,15 @@ export default function Home() {
     }
   };
 
-  const now = useClock(ms.settings.showClock);
+  const clockNeeded =
+    ms.settings.showClock ||
+    (ms.settings.zenMode &&
+      (ms.settings.zenShowClock || ms.settings.zenShowDate));
+  const now = useClock(clockNeeded, ms.settings.showSeconds);
+  const zenQuote = useMemo(
+    () => getZenQuote(ms.settings.zenCustomQuote),
+    [ms.settings.zenCustomQuote],
+  );
 
   const pinnedEngines = useMemo(
     () => ms.engines.filter((e) => e.pinned).slice(0, 8),
@@ -196,7 +227,14 @@ export default function Home() {
       if (isCtrlOrCmdK || matchesShortcut(event, sc.focusSearchAlt)) {
         event.preventDefault();
         event.stopPropagation();
-        if (!anyDialogOpen) focusCommandBar();
+        if (!anyDialogOpen) {
+          if (settings.zenMode && !zenSearchOpen) {
+            setZenSearchOpen(true);
+            window.setTimeout(() => focusCommandBar(), 20);
+          } else {
+            focusCommandBar();
+          }
+        }
         return;
       }
 
@@ -210,8 +248,38 @@ export default function Home() {
       ) {
         if (!inInput && !anyDialogOpen) {
           event.preventDefault();
-          focusCommandBar();
+          if (settings.zenMode && !zenSearchOpen) {
+            setZenSearchOpen(true);
+            window.setTimeout(() => focusCommandBar(), 20);
+          } else {
+            focusCommandBar();
+          }
         }
+        return;
+      }
+
+      // Zen Mode: typing ANY printable key wakes the search bar and captures that first key!
+      if (
+        settings.zenMode &&
+        !zenSearchOpen &&
+        !inInput &&
+        !anyDialogOpen &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        event.key.length === 1 &&
+        event.key !== " "
+      ) {
+        event.preventDefault();
+        const firstChar = event.key;
+        setZenSearchOpen(true);
+        setRawInput(firstChar);
+        window.setTimeout(() => {
+          const el = inputRef.current;
+          if (!el) return;
+          el.focus({ preventScroll: true });
+          el.setSelectionRange(el.value.length, el.value.length);
+        }, 20);
         return;
       }
 
@@ -257,6 +325,8 @@ export default function Home() {
     editorOpen,
     workspaceOpen,
     settingsOpen,
+    settings.zenMode,
+    zenSearchOpen,
   ]);
 
   const theme = ms.settings.theme;
@@ -265,11 +335,16 @@ export default function Home() {
     ms.settings.accentColor,
   );
   const activeWallpaper = ms.settings.wallpapers[theme];
+  const zenResting = ms.settings.zenMode && !zenSearchOpen;
   const ThemeIcon =
     theme === "light" ? Sun : theme === "terminal" ? Terminal : Moon;
 
   const formattedTime = now
-    ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    ? now.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        ...(ms.settings.showSeconds ? { second: "2-digit" } : {}),
+      })
     : "";
   const formattedDate = now
     ? now.toLocaleDateString([], {
@@ -284,13 +359,20 @@ export default function Home() {
       <WallpaperBackdrop
         theme={theme}
         wallpaper={activeWallpaper}
+        customWallpapers={ms.settings.customWallpapers}
         uploadUrl={ms.uploadUrls[theme]}
       />
 
       {/* Ultra-quiet top chrome: subtle clock left, icon tools right */}
-      <header className="relative z-20 flex items-center justify-between px-4 py-3.5 sm:px-7">
+      <header
+        className={
+          zenResting
+            ? "relative z-20 flex items-center justify-between px-4 py-3.5 opacity-0 transition-opacity duration-300 hover:opacity-100 focus-within:opacity-100 sm:px-7"
+            : "relative z-20 flex items-center justify-between px-4 py-3.5 transition-opacity duration-300 sm:px-7"
+        }
+      >
         <div className="min-h-[20px]">
-          {ms.settings.showClock && now && (
+          {!zenResting && ms.settings.showClock && now && (
             <span className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground tabular-nums select-none">
               <span className={theme === "terminal" ? "text-accent" : ""}>
                 {formattedTime}
@@ -378,179 +460,265 @@ export default function Home() {
         </nav>
       </header>
 
-      {/* Center Stage: Big Centered MultiSearch Title + Always-Visible Search Bar */}
-      <main className="relative z-10 flex flex-1 flex-col items-center px-4 pb-20 pt-[14vh] sm:pt-[18vh]">
-        <h1
-          className={
-            theme === "terminal"
-              ? "mb-7 select-none text-center font-mono text-4xl font-semibold tracking-tight text-accent sm:text-6xl"
-              : "mb-7 flex select-none items-center justify-center gap-3.5 text-center text-5xl font-bold tracking-[-0.04em] text-foreground sm:gap-4 sm:text-7xl"
-          }
-        >
-          {theme === "terminal" ? (
-            <>
-              &gt; MULTISEARCH
-              <span className="ms-cursor" aria-hidden="true" />
-            </>
-          ) : (
-            <>
-              <BrandMark
-                accent={effectiveAccent}
-                size={46}
-                className="h-10 w-10 sm:h-13 sm:w-13"
-              />
-              <span>MultiSearch</span>
-            </>
-          )}
-        </h1>
-
-        <div className="w-full">
-          <CommandBar
-            inputRef={inputRef}
-            selectedIds={selectedIds}
-            onSelectedIdsChange={setSelectedIds}
-            rawInput={rawInput}
-            onRawInputChange={setRawInput}
-            multiPickerOpen={multiPickerOpen}
-            onMultiPickerOpenChange={setMultiPickerOpen}
-            engines={ms.engines}
-            defaultEngine={ms.defaultEngine}
-            settings={ms.settings}
-            history={ms.history}
-            bookmarks={ms.bookmarks}
-            notes={ms.notes}
-            presets={ms.presets}
-            onRecordSearch={ms.recordSearch}
-            onAddNote={ms.addNote}
-            onAddBookmark={ms.addBookmark}
-            onSavePreset={ms.savePreset}
-            onOpenAllEngines={(q) => {
-              setAllEnginesInitialQuery(q);
-              setAllEnginesOpen(true);
-            }}
-            onRunCommand={handleRunCommand}
-            onPopupBlocked={setBlockedTargets}
-          />
-        </div>
-
-        {/* Pinned Quick Dock */}
-        {ms.settings.showPinnedDock && pinnedEngines.length > 0 && (
-          <div className="mt-7 flex max-w-[700px] flex-wrap items-center justify-center gap-2">
-            {pinnedEngines.map((engine) => (
-              <button
-                key={engine.id}
-                type="button"
-                onClick={() => applyDraft([engine.id], "")}
-                title={`Search on ${engine.name} (${engine.shortcut})`}
-                className="ms-surface ms-btn inline-flex h-9 items-center gap-2 rounded-inner px-3 text-xs font-medium text-foreground shadow-[0_6px_18px_-8px_rgba(0,0,0,0.45),0_0_0_1px_var(--border)] hover:shadow-[0_8px_22px_-8px_rgba(0,0,0,0.5),0_0_0_1px_var(--border-strong)]"
-              >
-                <EngineIcon
-                  name={engine.name}
-                  url={engine.url}
-                  iconUrl={engine.iconUrl}
-                  cacheLocally={ms.settings.cacheFaviconsLocally}
-                  size="sm"
-                />
-                <span>{engine.name}</span>
-                <span className="font-mono text-[10px] text-subtle">
-                  {engine.shortcut}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Popup-blocker fallback banner */}
-        <AnimatePresence>
-          {blockedTargets.length > 0 && (
+      {/* Center Stage: Zen resting view OR MultiSearch Hero + Command Bar */}
+      <main
+        className={
+          zenResting
+            ? "relative z-10 flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center"
+            : "relative z-10 flex flex-1 flex-col items-center px-4 pb-20 pt-[14vh] sm:pt-[18vh]"
+        }
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          {zenResting ? (
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              className="ms-surface-elevated ms-dropdown-shell mt-6 w-full max-w-[540px] p-4"
+              key="zen-stage"
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.985 }}
+              transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
+              className="flex max-w-2xl flex-col items-center gap-3 select-none"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-accent">
-                    Browser blocked {blockedTargets.length} extra tab
-                    {blockedTargets.length === 1 ? "" : "s"}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    Allow pop-ups once for this site to open multi-engine
-                    searches together, or click below:
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setBlockedTargets([])}
-                  aria-label="Dismiss popup notice"
-                  className="ms-btn flex h-7 w-7 items-center justify-center rounded-chip text-muted-foreground hover:bg-surface-hover"
+              {ms.settings.zenShowClock && now && (
+                <div
+                  className={
+                    theme === "terminal"
+                      ? "font-mono text-6xl font-semibold tracking-tight text-accent tabular-nums sm:text-8xl"
+                      : "text-6xl font-semibold tracking-[-0.04em] text-foreground tabular-nums sm:text-8xl"
+                  }
                 >
-                  <X className="h-3.5 w-3.5" />
-                </button>
+                  {formattedTime}
+                </div>
+              )}
+              {ms.settings.zenShowDate && now && (
+                <p className="text-sm font-medium tracking-wide text-muted-foreground sm:text-base">
+                  {formattedDate}
+                </p>
+              )}
+              {ms.settings.zenShowQuote && (
+                <p className="mt-4 max-w-lg text-sm italic text-muted-foreground/90 sm:text-base">
+                  “{zenQuote}”
+                </p>
+              )}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="search-stage"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              className="flex w-full flex-col items-center"
+            >
+              {!ms.settings.zenMode && (
+                <h1
+                  className={
+                    theme === "terminal"
+                      ? "mb-7 select-none text-center font-mono text-4xl font-semibold tracking-tight text-accent sm:text-6xl"
+                      : "mb-7 flex select-none items-center justify-center gap-3.5 text-center text-5xl font-bold tracking-[-0.04em] text-foreground sm:gap-4 sm:text-7xl"
+                  }
+                >
+                  {theme === "terminal" ? (
+                    <>
+                      &gt; MULTISEARCH
+                      <span className="ms-cursor" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      <BrandMark
+                        accent={effectiveAccent}
+                        size={46}
+                        className="h-10 w-10 sm:h-13 sm:w-13"
+                      />
+                      <span>MultiSearch</span>
+                    </>
+                  )}
+                </h1>
+              )}
+
+              <div className={ms.settings.zenMode ? "mt-8 w-full" : "w-full"}>
+                <CommandBar
+                  inputRef={inputRef}
+                  selectedIds={selectedIds}
+                  onSelectedIdsChange={setSelectedIds}
+                  rawInput={rawInput}
+                  onRawInputChange={setRawInput}
+                  multiPickerOpen={multiPickerOpen}
+                  onMultiPickerOpenChange={setMultiPickerOpen}
+                  engines={ms.engines}
+                  defaultEngine={ms.defaultEngine}
+                  settings={ms.settings}
+                  history={ms.history}
+                  bookmarks={ms.bookmarks}
+                  notes={ms.notes}
+                  presets={ms.presets}
+                  onRecordSearch={ms.recordSearch}
+                  onAddNote={ms.addNote}
+                  onAddBookmark={ms.addBookmark}
+                  onSavePreset={ms.savePreset}
+                  onOpenAllEngines={(q) => {
+                    setAllEnginesInitialQuery(q);
+                    setAllEnginesOpen(true);
+                  }}
+                  onRunCommand={handleRunCommand}
+                  onPopupBlocked={setBlockedTargets}
+                  onDismissZen={() => {
+                    if (ms.settings.zenMode) setZenSearchOpen(false);
+                  }}
+                />
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {blockedTargets.map((target) => (
-                  <a
-                    key={target.url}
-                    href={target.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ms-btn inline-flex items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent hover:opacity-85"
+
+              {/* Pinned Quick Dock */}
+              {!ms.settings.zenMode &&
+                ms.settings.showPinnedDock &&
+                pinnedEngines.length > 0 && (
+                  <div className="mt-7 flex max-w-[700px] flex-wrap items-center justify-center gap-2">
+                    {pinnedEngines.map((engine) => (
+                      <button
+                        key={engine.id}
+                        type="button"
+                        onClick={() => applyDraft([engine.id], "")}
+                        title={`Search on ${engine.name} (${engine.shortcut})`}
+                        className="ms-surface ms-btn inline-flex h-9 items-center gap-2 rounded-inner px-3 text-xs font-medium text-foreground shadow-[0_6px_18px_-8px_rgba(0,0,0,0.45),0_0_0_1px_var(--border)] hover:shadow-[0_8px_22px_-8px_rgba(0,0,0,0.5),0_0_0_1px_var(--border-strong)]"
+                      >
+                        <EngineIcon
+                          name={engine.name}
+                          url={engine.url}
+                          iconUrl={engine.iconUrl}
+                          cacheLocally={ms.settings.cacheFaviconsLocally}
+                          size="sm"
+                        />
+                        <span>{engine.name}</span>
+                        <span className="font-mono text-[10px] text-subtle">
+                          {engine.shortcut}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+              {/* Popup-blocker fallback banner */}
+              <AnimatePresence>
+                {blockedTargets.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    className="ms-surface-elevated ms-dropdown-shell mt-6 w-full max-w-[540px] p-4"
                   >
-                    Open {target.label}
-                  </a>
-                ))}
-              </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold text-accent">
+                          Browser blocked {blockedTargets.length} extra tab
+                          {blockedTargets.length === 1 ? "" : "s"}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          Allow pop-ups once for this site to open multi-engine
+                          searches together, or click below:
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setBlockedTargets([])}
+                        aria-label="Dismiss popup notice"
+                        className="ms-btn flex h-7 w-7 items-center justify-center rounded-chip text-muted-foreground hover:bg-surface-hover"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {blockedTargets.map((target) => (
+                        <a
+                          key={target.url}
+                          href={target.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="ms-btn inline-flex items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent hover:opacity-85"
+                        >
+                          Open {target.label}
+                        </a>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
       {/* Bottom quiet shortcut hint / Terminal status line */}
-      <footer className="relative z-10 flex items-center justify-between px-4 py-3 text-[11px] text-subtle sm:px-7">
-        {theme === "terminal" ? (
-          <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-2 font-mono text-[11px] text-muted-foreground">
-            <span>
-              [THEME: TERMINAL] [ENGINES: {ms.engines.length}] [DEFAULT:{" "}
-              {ms.defaultEngine.shortcut.toUpperCase()}]
-            </span>
-            <span>
-              [{displayShortcut(ms.settings.shortcuts.focusSearch)}] FOCUS · [
-              {displayShortcut(ms.settings.shortcuts.toggleMultiPicker)}] MULTI
-              · [{displayShortcut(ms.settings.shortcuts.openAllEngines)}] INDEX
-            </span>
-          </div>
-        ) : (
-          <>
-            <span className="hidden sm:inline">
-              Press{" "}
-              <kbd className="ms-kbd">
-                {displayShortcut(ms.settings.shortcuts.focusSearch)}
-              </kbd>{" "}
-              or{" "}
-              <kbd className="ms-kbd">
-                {displayShortcut(ms.settings.shortcuts.focusSearchAlt)}
-              </kbd>{" "}
-              to search · <kbd className="ms-kbd">@</kbd> for all engines
-            </span>
-            <span className="ml-auto flex items-center gap-3 tabular-nums">
-              <span className="inline-flex items-center gap-1.5">
-                <BrandMark accent={effectiveAccent} size={14} />
-                {ms.engines.length} engines · local-first
+      {!zenResting && (
+        <footer className="relative z-10 flex items-center justify-between px-4 py-3 text-[11px] text-subtle sm:px-7">
+          {theme === "terminal" ? (
+            <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border pt-2 font-mono text-[11px] text-muted-foreground">
+              <span>
+                [THEME: TERMINAL] [ENGINES: {ms.engines.length}] [DEFAULT:{" "}
+                {ms.defaultEngine.shortcut.toUpperCase()}]
               </span>
-              <a
-                href="https://github.com/s54a/MultiSearch"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground transition-colors hover:text-foreground"
-              >
-                GitHub
-              </a>
-            </span>
-          </>
-        )}
-      </footer>
+              <span>
+                [{displayShortcut(ms.settings.shortcuts.focusSearch)}] FOCUS · [
+                {displayShortcut(ms.settings.shortcuts.toggleMultiPicker)}]{" "}
+                MULTI · [{displayShortcut(ms.settings.shortcuts.openAllEngines)}
+                ] INDEX
+              </span>
+            </div>
+          ) : (
+            <>
+              <span className="hidden sm:inline">
+                {activeWallpaper.source === "unsplash" &&
+                activeWallpaper.unsplashCredit ? (
+                  <>
+                    Photo by{" "}
+                    <a
+                      href={activeWallpaper.unsplashCredit.profileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    >
+                      {activeWallpaper.unsplashCredit.name}
+                    </a>{" "}
+                    on{" "}
+                    <a
+                      href={activeWallpaper.unsplashCredit.photoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    >
+                      Unsplash
+                    </a>
+                  </>
+                ) : (
+                  <>
+                    Press{" "}
+                    <kbd className="ms-kbd">
+                      {displayShortcut(ms.settings.shortcuts.focusSearch)}
+                    </kbd>{" "}
+                    or{" "}
+                    <kbd className="ms-kbd">
+                      {displayShortcut(ms.settings.shortcuts.focusSearchAlt)}
+                    </kbd>{" "}
+                    to search · <kbd className="ms-kbd">@</kbd> for all engines
+                  </>
+                )}
+              </span>
+              <span className="ml-auto flex items-center gap-3 tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <BrandMark accent={effectiveAccent} size={14} />
+                  {ms.engines.length} engines · local-first
+                </span>
+                <a
+                  href="https://github.com/s54a/MultiSearch"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  GitHub
+                </a>
+              </span>
+            </>
+          )}
+        </footer>
+      )}
 
       {/* Dialogs & Panels */}
       <AllEnginesDialog
@@ -617,6 +785,10 @@ export default function Home() {
         onUpdateWallpaper={ms.updateWallpaper}
         onUploadWallpaper={ms.uploadWallpaperFile}
         onClearUploadedWallpaper={ms.clearUploadedWallpaper}
+        onSaveCustomWallpaper={ms.saveCustomWallpaper}
+        onDeleteCustomWallpaper={ms.deleteCustomWallpaper}
+        onLoadUnsplash={ms.loadUnsplashWallpaper}
+        unsplashLoading={ms.unsplashLoading}
         onUpdateShortcut={ms.updateShortcut}
         onExportJson={ms.exportDataJson}
         onImportJson={ms.importDataJson}

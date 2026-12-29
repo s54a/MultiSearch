@@ -34,6 +34,13 @@ export type CommandAction =
   | { type: "cycle-theme" }
   | { type: "set-accent"; hex: string; label: string }
   | { type: "set-wallpaper"; theme: ThemeId; presetId: string; label: string }
+  | {
+      type: "set-custom-wallpaper";
+      theme: ThemeId;
+      customId: string;
+      label: string;
+    }
+  | { type: "load-unsplash"; theme: ThemeId; category?: string }
   | { type: "open-all-engines" }
   | { type: "new-engine" }
   | { type: "open-workspace"; tab: WorkspaceTab }
@@ -41,6 +48,11 @@ export type CommandAction =
       type: "toggle-setting";
       key:
         | "showClock"
+        | "showSeconds"
+        | "zenMode"
+        | "zenShowClock"
+        | "zenShowDate"
+        | "zenShowQuote"
         | "showPinnedDock"
         | "openInNewTabByDefault"
         | "advancedShortTokenMode"
@@ -262,6 +274,94 @@ export function buildBuiltinCommands(settings: AppSettings): BuiltinCommand[] {
       action: { type: "open-workspace", tab: "presets" },
     },
     {
+      id: "cmd-zen-mode",
+      label: "Zen Mode",
+      description:
+        "Hide title & search bar until you type any key, / or Ctrl+K",
+      keywords: ["zen", "zen mode", "focus mode", "minimal", "hide bar"],
+      badge: "Toggle",
+      icon: "sparkles",
+      activeLabel: settings.zenMode ? "On" : "Off",
+      keepOpen: true,
+      action: { type: "toggle-setting", key: "zenMode", label: "Zen mode" },
+    },
+    {
+      id: "cmd-zen-clock",
+      label: "Zen: Toggle Clock",
+      description: "Show or hide clock while in Zen mode",
+      keywords: ["zen clock", "zen time"],
+      badge: "Toggle",
+      icon: "clock",
+      activeLabel: settings.zenShowClock ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "zenShowClock",
+        label: "Zen clock",
+      },
+    },
+    {
+      id: "cmd-zen-date",
+      label: "Zen: Toggle Date",
+      description: "Show or hide date while in Zen mode",
+      keywords: ["zen date"],
+      badge: "Toggle",
+      icon: "clock",
+      activeLabel: settings.zenShowDate ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "zenShowDate",
+        label: "Zen date",
+      },
+    },
+    {
+      id: "cmd-zen-quote",
+      label: "Zen: Toggle Quote",
+      description: "Show or hide daily quote while in Zen mode",
+      keywords: ["zen quote", "quote"],
+      badge: "Toggle",
+      icon: "notes",
+      activeLabel: settings.zenShowQuote ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "zenShowQuote",
+        label: "Zen quote",
+      },
+    },
+    {
+      id: "cmd-toggle-seconds",
+      label: "Toggle Clock Seconds",
+      description: "Show live seconds in the clock",
+      keywords: ["seconds", "clock seconds", "time seconds", "show seconds"],
+      badge: "Toggle",
+      icon: "clock",
+      activeLabel: settings.showSeconds ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "showSeconds",
+        label: "Clock seconds",
+      },
+    },
+    {
+      id: "cmd-unsplash-refresh",
+      label: "Load New Unsplash Photo",
+      description: `Fetch a fresh "${settings.unsplashCategory || "minimal"}" wallpaper`,
+      keywords: [
+        "unsplash",
+        "random wallpaper",
+        "new wallpaper",
+        "next wallpaper",
+        "photo",
+      ],
+      badge: "Action",
+      icon: "image",
+      keepOpen: true,
+      action: { type: "load-unsplash", theme: activeTheme },
+    },
+    {
       id: "cmd-toggle-clock",
       label: "Toggle Clock",
       description: "Show or hide the clock in the top-left corner",
@@ -355,6 +455,36 @@ export function buildBuiltinCommands(settings: AppSettings): BuiltinCommand[] {
     },
   }));
 
+  // User's saved custom color & gradient wallpapers
+  const customWpCommands: BuiltinCommand[] = (
+    settings.customWallpapers ?? []
+  ).map((wp) => ({
+    id: `cmd-cwp-${wp.id}`,
+    label: `Wallpaper: ${wp.label}`,
+    description: `Apply custom ${wp.kind} wallpaper`,
+    keywords: [
+      "wallpaper",
+      "wallpapers",
+      "custom",
+      wp.label.toLowerCase(),
+      `wallpaper ${wp.label.toLowerCase()}`,
+    ],
+    badge: "Wallpaper",
+    icon: "image",
+    swatchColor: wp.kind === "solid" ? wp.value : undefined,
+    activeLabel:
+      activeWp.source === "custom" && activeWp.value === wp.id
+        ? "Active"
+        : undefined,
+    keepOpen: true,
+    action: {
+      type: "set-custom-wallpaper",
+      theme: activeTheme,
+      customId: wp.id,
+      label: wp.label,
+    },
+  }));
+
   // Live accent color switches
   const accentCommands: BuiltinCommand[] = ACCENT_SWATCHES.map((swatch) => ({
     id: `cmd-accent-${swatch.label.toLowerCase()}`,
@@ -379,7 +509,12 @@ export function buildBuiltinCommands(settings: AppSettings): BuiltinCommand[] {
     action: { type: "set-accent", hex: swatch.hex, label: swatch.label },
   }));
 
-  return [...core, ...wallpaperCommands, ...accentCommands];
+  return [
+    ...core,
+    ...wallpaperCommands,
+    ...customWpCommands,
+    ...accentCommands,
+  ];
 }
 
 /**

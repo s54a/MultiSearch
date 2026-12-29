@@ -1,17 +1,19 @@
 import { useState } from "react";
+import type { CustomWallpaper, ThemeId, ThemeWallpaper } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import type { ThemeId, ThemeWallpaper } from "@/lib/types";
 import { findWallpaperPreset } from "@/lib/wallpapers";
 
 interface WallpaperBackdropProps {
   theme: ThemeId;
   wallpaper: ThemeWallpaper;
+  customWallpapers?: CustomWallpaper[];
   uploadUrl?: string;
 }
 
 export function WallpaperBackdrop({
   theme,
   wallpaper,
+  customWallpapers = [],
   uploadUrl,
 }: WallpaperBackdropProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -20,13 +22,19 @@ export function WallpaperBackdrop({
 
   if (wallpaper.source === "upload" && uploadUrl) {
     backgroundImage = uploadUrl;
-  } else if (wallpaper.source === "url" && wallpaper.value.trim()) {
+  } else if (
+    (wallpaper.source === "url" || wallpaper.source === "unsplash") &&
+    wallpaper.value.trim()
+  ) {
     backgroundImage = wallpaper.value.trim();
+  } else if (wallpaper.source === "custom") {
+    const saved = customWallpapers.find((c) => c.id === wallpaper.value);
+    backgroundCss = saved?.value ?? (wallpaper.value.trim() || null);
   } else {
     const preset = findWallpaperPreset(theme, wallpaper.value);
     if (preset?.kind === "image") {
       backgroundImage = preset.value;
-    } else if (preset?.kind === "gradient") {
+    } else if (preset?.kind === "gradient" || preset?.kind === "solid") {
       backgroundCss = preset.value;
     }
   }

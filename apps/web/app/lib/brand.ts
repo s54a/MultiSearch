@@ -72,10 +72,27 @@ export function buildFaviconDataUrl(accentHex: string): string {
 }
 
 let lastFaviconAccent: string | null = null;
+let faviconRevision = 0;
+
+function setHeadFavicon(type: string, href: string, sizes?: string): void {
+  const existing = document.querySelectorAll(
+    'link[rel="icon"], link[rel="shortcut icon"]',
+  );
+  for (const el of existing) el.remove();
+
+  const link = document.createElement("link");
+  link.id = "ms-favicon-dynamic";
+  link.rel = "icon";
+  link.type = type;
+  if (sizes) link.sizes = sizes;
+  link.href = href;
+  document.head.appendChild(link);
+}
 
 /**
- * Replaces the SVG favicon <link> in document.head so Chromium/Brave/Firefox
- * immediately repaint the browser tab icon when the accent or theme changes.
+ * Replaces all icon <link> tags with a freshly rasterized 64x64 PNG (plus SVG
+ * immediate paint fallback) so Chromium/Brave/Edge/Firefox/Safari always repaint
+ * the browser tab favicon when the accent color or theme changes.
  */
 export function updateDynamicFavicon(accentHex: string): void {
   if (typeof document === "undefined") return;
@@ -83,16 +100,29 @@ export function updateDynamicFavicon(accentHex: string): void {
   if (lastFaviconAccent === normalized) return;
   lastFaviconAccent = normalized;
 
-  const existing = document.getElementById("ms-favicon-svg");
-  const next = document.createElement("link");
-  next.id = "ms-favicon-svg";
-  next.rel = "icon";
-  next.type = "image/svg+xml";
-  next.href = buildFaviconDataUrl(normalized);
+  const rev = ++faviconRevision;
+  const svgUrl = buildFaviconDataUrl(normalized);
 
-  if (existing) {
-    existing.replaceWith(next);
-  } else {
-    document.head.appendChild(next);
-  }
+  // Immediately drop any static /favicon.ico and apply the SVG data URL
+  setHeadFavicon("image/svg+xml", svgUrl);
+
+  // Also rasterize to a fresh PNG data URL (Chromium/Brave reliably repaints PNG favicons)
+  const img = new Image();
+  img.onload = () => {
+    if (rev !== faviconRevision) return;
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.drawImage(img, 0, 0, 64, 64);
+      const pngUrl = canvas.toDataURL("image/png");
+      setHeadFavicon("image/png", pngUrl, "64x64");
+    } catch {
+      // Keep SVG favicon if canvas export fails
+    }
+  };
+  img.src = svgUrl;
 }

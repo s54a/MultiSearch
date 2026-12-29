@@ -62,8 +62,16 @@ test("built-in commands match settings, themes, wallpapers, and toggles without 
   expect(matchCommands(cmds, "wallpaper")[0]?.command.id).toBe(
     "cmd-wallpaper-settings",
   );
-  expect(matchCommands(cmds, "wallpaper dusk")[0]?.command.id).toBe(
-    "cmd-wp-dark-dusk-dune",
+  expect(matchCommands(cmds, "wallpaper pine")[0]?.command.id).toBe(
+    "cmd-wp-dark-deep-pine",
+  );
+  expect(matchCommands(cmds, "zen")[0]?.command.id).toBe("cmd-zen-mode");
+  expect(matchCommands(cmds, "zen clock")[0]?.command.id).toBe("cmd-zen-clock");
+  expect(matchCommands(cmds, "seconds")[0]?.command.id).toBe(
+    "cmd-toggle-seconds",
+  );
+  expect(matchCommands(cmds, "unsplash")[0]?.command.id).toBe(
+    "cmd-unsplash-refresh",
   );
   expect(matchCommands(cmds, "shortcuts")[0]?.command.id).toBe("cmd-shortcuts");
   expect(matchCommands(cmds, "export")[0]?.command.id).toBe("cmd-export");

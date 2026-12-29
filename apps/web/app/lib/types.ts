@@ -87,12 +87,26 @@ export interface BookmarkItem {
   createdAt: number;
 }
 
+export interface CustomWallpaper {
+  id: string;
+  label: string;
+  kind: "solid" | "gradient";
+  /** Solid hex color or CSS linear/radial gradient string */
+  value: string;
+}
+
 export interface ThemeWallpaper {
-  source: "preset" | "url" | "upload";
-  /** Preset ID or URL when source is preset/url */
+  source: "preset" | "custom" | "unsplash" | "url" | "upload";
+  /** Preset ID, custom wallpaper ID, CSS value, or URL */
   value: string;
   /** Filename for uploaded local image stored in IndexedDB */
   uploadName?: string;
+  /** Photographer credit when source is unsplash */
+  unsplashCredit?: {
+    name: string;
+    profileUrl: string;
+    photoUrl: string;
+  };
   /** Dim overlay strength 0..85 */
   dim: number;
   /** Backdrop blur px 0..24 */
@@ -127,6 +141,21 @@ export interface AppSettings {
   advancedShortTokenMode: boolean;
   /** Show subtle clock above the command bar */
   showClock: boolean;
+  /** Include seconds in clocks (top bar & Zen mode) */
+  showSeconds: boolean;
+  /** Zen mode: hides MultiSearch title and search bar until you type */
+  zenMode: boolean;
+  /** What to display while Zen mode is resting */
+  zenShowClock: boolean;
+  zenShowDate: boolean;
+  zenShowQuote: boolean;
+  zenCustomQuote: string;
+  /** Unsplash API settings (client Access Key saved locally) */
+  unsplashAccessKey: string;
+  unsplashCategory: string;
+  unsplashAutoRefresh: boolean;
+  /** User-created custom solid colors and gradients */
+  customWallpapers: CustomWallpaper[];
   /** Show compact pinned engine dock below the command bar */
   showPinnedDock: boolean;
   /** Cache favicons locally in IndexedDB */

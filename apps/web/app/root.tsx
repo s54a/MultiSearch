@@ -20,37 +20,44 @@ const THEME_INIT_SCRIPT = `
     document.documentElement.dataset.theme = theme;
     const defaults = { dark: "#38bdf8", light: "#0f766e", terminal: "#4ade80" };
     let accent = defaults[theme] || "#38bdf8";
+    const hexByte = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+    const ch = (c) => { const u = c / 255; return u <= 0.03928 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4); };
+    const getLum = (r, g, b) => 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+    const mixRgb = (r, g, b, tr, tg, tb, t) => "#" + hexByte(r + (tr - r) * t) + hexByte(g + (tg - g) * t) + hexByte(b + (tb - b) * t);
     if (parsed.accentColor && /^#[0-9a-fA-F]{6}$/.test(parsed.accentColor)) {
       accent = parsed.accentColor;
       const n = parseInt(accent.slice(1), 16);
       const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-      const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      const rawLum = getLum(r, g, b);
+      let uiHex = accent;
+      if (theme === "light" && rawLum > 0.52) uiHex = mixRgb(r, g, b, 15, 23, 42, 0.58);
+      else if (theme !== "light" && rawLum < 0.06) uiHex = mixRgb(r, g, b, 248, 250, 252, 0.55);
+      const un = parseInt(uiHex.slice(1), 16);
+      const ur = (un >> 16) & 255, ug = (un >> 8) & 255, ub = un & 255;
       const s = document.documentElement.style;
-      s.setProperty("--accent", accent);
-      s.setProperty("--accent-fg", lum > 0.55 ? "#081018" : "#f8fafc");
-      s.setProperty("--accent-soft", "rgba(" + r + "," + g + "," + b + ",0.16)");
-      s.setProperty("--surface-active", "rgba(" + r + "," + g + "," + b + ",0.14)");
-      s.setProperty("--ring", "rgba(" + r + "," + g + "," + b + ",0.52)");
+      s.setProperty("--accent", uiHex);
+      s.setProperty("--accent-fg", getLum(ur, ug, ub) > 0.42 ? "#081018" : "#f8fafc");
+      s.setProperty("--accent-soft", "rgba(" + ur + "," + ug + "," + ub + "," + (theme === "light" ? "0.14" : "0.16") + ")");
+      s.setProperty("--surface-active", "rgba(" + ur + "," + ug + "," + ub + "," + (theme === "light" ? "0.18" : "0.14") + ")");
+      s.setProperty("--ring", "rgba(" + ur + "," + ug + "," + ub + "," + (theme === "light" ? "0.58" : "0.52") + ")");
     }
-    const existing = document.getElementById("ms-favicon-svg");
-    if (existing && accent.toLowerCase() !== "#38bdf8") {
-      const hex = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+    if (accent.toLowerCase() !== "#38bdf8") {
       const n = parseInt(accent.slice(1), 16);
       const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-      const mix = (tr, tg, tb, t) => "#" + hex(r + (tr - r) * t) + hex(g + (tg - g) * t) + hex(b + (tb - b) * t);
-      const light = mix(255, 255, 255, 0.32);
-      const dark = mix(5, 11, 18, 0.28);
-      const ch = (c) => { const u = c / 255; return u <= 0.03928 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4); };
-      const bright = (0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)) > 0.36;
+      const light = mixRgb(r, g, b, 255, 255, 255, 0.32);
+      const dark = mixRgb(r, g, b, 5, 11, 18, 0.28);
+      const bright = getLum(r, g, b) > 0.36;
       const ink = bright ? "#07131e" : "#f8fafc";
       const lens = bright ? light : accent;
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="fi-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="' + light + '"/><stop offset="48%" stop-color="' + accent + '"/><stop offset="100%" stop-color="' + dark + '"/></linearGradient><linearGradient id="fi-rim" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff" stop-opacity="0.46"/><stop offset="100%" stop-color="#fff" stop-opacity="0.06"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#fi-bg)"/><rect x="3" y="3" width="58" height="58" rx="15" stroke="url(#fi-rim)" stroke-width="1.5"/><rect x="27" y="12" width="24" height="24" rx="7" fill="' + ink + '" fill-opacity="0.22"/><rect x="20" y="18" width="25" height="25" rx="7.5" fill="' + ink + '" fill-opacity="0.38"/><rect x="12" y="24" width="28" height="28" rx="8.5" fill="' + ink + '"/><circle cx="24.5" cy="36.5" r="6" stroke="' + lens + '" stroke-width="3.4"/><path d="M29 41L33.5 45.5" stroke="' + lens + '" stroke-width="3.4" stroke-linecap="round"/></svg>';
+      const olds = document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]');
+      for (const el of olds) el.remove();
       const link = document.createElement("link");
-      link.id = "ms-favicon-svg";
+      link.id = "ms-favicon-dynamic";
       link.rel = "icon";
       link.type = "image/svg+xml";
       link.href = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-      existing.replaceWith(link);
+      document.head.appendChild(link);
     }
   } catch {
     document.documentElement.dataset.theme = "dark";

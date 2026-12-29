@@ -1,13 +1,17 @@
 import {
   Download,
   Keyboard,
+  Loader2,
   Monitor,
   Moon,
+  Plus,
+  RefreshCw,
   RotateCcw,
   Sun,
   Terminal,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ACCENT_SWATCHES, normalizeHex } from "@/lib/accent";
@@ -20,8 +24,9 @@ import type {
   ThemeId,
   ThemeWallpaper,
 } from "@/lib/types";
+import { getEffectiveUnsplashKey } from "@/lib/unsplash";
 import { cn, displayShortcut, normalizeShortcutKey } from "@/lib/utils";
-import { WALLPAPER_PRESETS } from "@/lib/wallpapers";
+import { UNSPLASH_CATEGORIES, WALLPAPER_PRESETS } from "@/lib/wallpapers";
 import { BrandMark } from "./BrandMark";
 import { Button } from "./ui/button";
 import {
@@ -47,6 +52,19 @@ interface SettingsDialogProps {
   onUpdateWallpaper: (theme: ThemeId, patch: Partial<ThemeWallpaper>) => void;
   onUploadWallpaper: (theme: ThemeId, file: File) => void;
   onClearUploadedWallpaper: (theme: ThemeId) => void;
+  onSaveCustomWallpaper: (
+    theme: ThemeId,
+    label: string,
+    kind: "solid" | "gradient",
+    value: string,
+  ) => void;
+  onDeleteCustomWallpaper: (id: string) => void;
+  onLoadUnsplash: (
+    theme: ThemeId,
+    categoryOverride?: string,
+    keyOverride?: string,
+  ) => Promise<boolean>;
+  unsplashLoading: boolean;
   onUpdateShortcut: <K extends keyof ShortcutMap>(
     key: K,
     value: ShortcutMap[K],
@@ -78,6 +96,10 @@ export function SettingsDialog({
   onUpdateWallpaper,
   onUploadWallpaper,
   onClearUploadedWallpaper,
+  onSaveCustomWallpaper,
+  onDeleteCustomWallpaper,
+  onLoadUnsplash,
+  unsplashLoading,
   onUpdateShortcut,
   onExportJson,
   onImportJson,
@@ -89,6 +111,20 @@ export function SettingsDialog({
   );
   const [urlDraft, setUrlDraft] = useState("");
   const [hexDraft, setHexDraft] = useState(settings.accentColor ?? "");
+  const [customWpKind, setCustomWpKind] = useState<"solid" | "gradient">(
+    "gradient",
+  );
+  const [customWpLabel, setCustomWpLabel] = useState("");
+  const [customWpColorA, setCustomWpColorA] = useState("#0f172a");
+  const [customWpColorB, setCustomWpColorB] = useState("#0ea5e9");
+  const [customWpAngle, setCustomWpAngle] = useState(135);
+  const [unsplashCatDraft, setUnsplashCatDraft] = useState(
+    settings.unsplashCategory || "minimal",
+  );
+  const [unsplashKeyDraft, setUnsplashKeyDraft] = useState(
+    settings.unsplashAccessKey || "",
+  );
+  const [showUnsplashKey, setShowUnsplashKey] = useState(false);
   const [recordingKey, setRecordingKey] = useState<keyof ShortcutMap | null>(
     null,
   );
@@ -106,6 +142,8 @@ export function SettingsDialog({
       const wp = settings.wallpapers[settings.theme];
       setUrlDraft(wp.source === "url" ? wp.value : "");
       setHexDraft(settings.accentColor ?? "");
+      setUnsplashCatDraft(settings.unsplashCategory || "minimal");
+      setUnsplashKeyDraft(settings.unsplashAccessKey || "");
     }
     wasOpenRef.current = open;
   }, [
@@ -114,6 +152,8 @@ export function SettingsDialog({
     settings.theme,
     settings.wallpapers,
     settings.accentColor,
+    settings.unsplashCategory,
+    settings.unsplashAccessKey,
   ]);
 
   const searchableEngines = engines.filter((e) => !e.directOnly);
@@ -249,6 +289,84 @@ export function SettingsDialog({
                   onUpdateSettings({ showClock: checked })
                 }
               />
+            </div>
+
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+              <div>
+                <p className="text-sm font-medium">Show time in seconds</p>
+                <p className="text-xs text-muted-foreground">
+                  Applies to both the top-bar clock and Zen mode clock.
+                </p>
+              </div>
+              <Switch
+                checked={settings.showSeconds}
+                onCheckedChange={(checked) =>
+                  onUpdateSettings({ showSeconds: checked })
+                }
+              />
+            </div>
+
+            <div className="rounded-inner border border-border bg-muted/40 p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold">Zen Mode</p>
+                  <p className="text-xs text-muted-foreground">
+                    Hides MultiSearch text and the search bar until you type any
+                    key, <code className="font-mono text-accent">/</code>, or{" "}
+                    <code className="font-mono text-accent">Ctrl+K</code>.
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.zenMode}
+                  onCheckedChange={(checked) =>
+                    onUpdateSettings({ zenMode: checked })
+                  }
+                />
+              </div>
+
+              <div className="mt-4 flex flex-col gap-3 border-t border-border pt-3">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Show clock in Zen mode
+                  </span>
+                  <Switch
+                    checked={settings.zenShowClock}
+                    onCheckedChange={(checked) =>
+                      onUpdateSettings({ zenShowClock: checked })
+                    }
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Show date in Zen mode
+                  </span>
+                  <Switch
+                    checked={settings.zenShowDate}
+                    onCheckedChange={(checked) =>
+                      onUpdateSettings({ zenShowDate: checked })
+                    }
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Show quote in Zen mode
+                  </span>
+                  <Switch
+                    checked={settings.zenShowQuote}
+                    onCheckedChange={(checked) =>
+                      onUpdateSettings({ zenShowQuote: checked })
+                    }
+                  />
+                </div>
+                <Input
+                  value={settings.zenCustomQuote}
+                  onChange={(e) =>
+                    onUpdateSettings({ zenCustomQuote: e.target.value })
+                  }
+                  placeholder="Optional custom quote (blank uses daily quote)..."
+                  className="text-xs"
+                />
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
@@ -472,7 +590,8 @@ export function SettingsDialog({
                   </button>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {/* Curated solid colors & gradients */}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {WALLPAPER_PRESETS[wallpaperThemeTab].map((preset) => {
                   const isSelected =
                     activeWp.source === "preset" &&
@@ -485,6 +604,7 @@ export function SettingsDialog({
                         onUpdateWallpaper(wallpaperThemeTab, {
                           source: "preset",
                           value: preset.id,
+                          unsplashCredit: undefined,
                         });
                         setUrlDraft("");
                       }}
@@ -494,19 +614,285 @@ export function SettingsDialog({
                       )}
                     >
                       <div
-                        className="h-16 w-full bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
+                        className="h-14 w-full bg-cover bg-center transition-transform duration-300 group-hover:scale-105"
                         style={
                           preset.kind === "image"
                             ? { backgroundImage: `url(${preset.preview})` }
                             : { background: preset.preview }
                         }
                       />
-                      <span className="block bg-surface-solid px-2 py-1 text-[10px] font-medium">
-                        {preset.label}
+                      <span className="flex items-center justify-between bg-surface-solid px-2 py-1 text-[10px] font-medium">
+                        <span>{preset.label}</span>
+                        <span className="text-[9px] uppercase text-subtle">
+                          {preset.kind}
+                        </span>
                       </span>
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Saved custom colors & gradients */}
+              {(settings.customWallpapers ?? []).length > 0 && (
+                <div className="mt-4">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Your custom colors &amp; gradients
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {settings.customWallpapers.map((cw) => {
+                      const isSelected =
+                        activeWp.source === "custom" &&
+                        activeWp.value === cw.id;
+                      return (
+                        <div
+                          key={cw.id}
+                          className={cn(
+                            "group relative overflow-hidden rounded-inner text-left shadow-[0_0_0_1px_var(--border)]",
+                            isSelected && "shadow-[0_0_0_2px_var(--accent)]",
+                          )}
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateWallpaper(wallpaperThemeTab, {
+                                source: "custom",
+                                value: cw.id,
+                                unsplashCredit: undefined,
+                              })
+                            }
+                            className="block w-full text-left"
+                          >
+                            <div
+                              className="h-12 w-full"
+                              style={{ background: cw.value }}
+                            />
+                            <span className="block truncate bg-surface-solid px-2 py-1 text-[10px] font-medium">
+                              {cw.label}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${cw.label}`}
+                            onClick={() => onDeleteCustomWallpaper(cw.id)}
+                            className="ms-btn absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-black/80 group-hover:opacity-100"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Custom Solid / Gradient Builder */}
+              <div className="mt-4 rounded-inner border border-border bg-muted/40 p-3.5">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold">
+                    Create custom color or gradient
+                  </p>
+                  <div className="inline-flex rounded-chip bg-surface-solid p-0.5 shadow-[0_0_0_1px_var(--border)]">
+                    {(["solid", "gradient"] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setCustomWpKind(k)}
+                        className={cn(
+                          "ms-btn rounded-[6px] px-2.5 py-0.5 text-[11px] font-medium capitalize",
+                          customWpKind === k
+                            ? "bg-accent text-accent-foreground"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div
+                  className="mb-3 h-10 w-full rounded-chip shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]"
+                  style={{
+                    background:
+                      customWpKind === "solid"
+                        ? customWpColorA
+                        : `linear-gradient(${customWpAngle}deg, ${customWpColorA}, ${customWpColorB})`,
+                  }}
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-chip bg-surface-solid px-2 py-1 text-[11px] shadow-[0_0_0_1px_var(--border)]">
+                    <input
+                      type="color"
+                      value={customWpColorA}
+                      onChange={(e) => setCustomWpColorA(e.target.value)}
+                      className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                    />
+                    <span className="font-mono">{customWpColorA}</span>
+                  </label>
+
+                  {customWpKind === "gradient" && (
+                    <>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-chip bg-surface-solid px-2 py-1 text-[11px] shadow-[0_0_0_1px_var(--border)]">
+                        <input
+                          type="color"
+                          value={customWpColorB}
+                          onChange={(e) => setCustomWpColorB(e.target.value)}
+                          className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                        />
+                        <span className="font-mono">{customWpColorB}</span>
+                      </label>
+                      <select
+                        value={customWpAngle}
+                        onChange={(e) =>
+                          setCustomWpAngle(Number(e.target.value))
+                        }
+                        aria-label="Gradient angle"
+                        className="h-7 rounded-chip bg-surface-solid px-2 font-mono text-[11px] text-foreground shadow-[0_0_0_1px_var(--border)] outline-none"
+                      >
+                        {[0, 45, 90, 120, 135, 160, 180, 225, 270, 315].map(
+                          (deg) => (
+                            <option
+                              key={deg}
+                              value={deg}
+                              className="bg-surface-solid text-foreground"
+                            >
+                              {deg}°
+                            </option>
+                          ),
+                        )}
+                      </select>
+                    </>
+                  )}
+
+                  <Input
+                    value={customWpLabel}
+                    onChange={(e) => setCustomWpLabel(e.target.value)}
+                    placeholder="Name (e.g. Midnight Blue)"
+                    className="h-7 min-w-[140px] flex-1 text-xs"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      const cssVal =
+                        customWpKind === "solid"
+                          ? customWpColorA
+                          : `linear-gradient(${customWpAngle}deg, ${customWpColorA}, ${customWpColorB})`;
+                      onSaveCustomWallpaper(
+                        wallpaperThemeTab,
+                        customWpLabel,
+                        customWpKind,
+                        cssVal,
+                      );
+                      setCustomWpLabel("");
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Save &amp; apply
+                  </Button>
+                </div>
+              </div>
+
+              {/* Unsplash API photo loader */}
+              <div className="mt-4 rounded-inner border border-border bg-muted/40 p-3.5">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold">Unsplash Photos</p>
+                  <label className="inline-flex items-center gap-2 text-[11px] text-muted-foreground">
+                    <span>Auto-refresh on reload</span>
+                    <Switch
+                      checked={settings.unsplashAutoRefresh}
+                      onCheckedChange={(checked) =>
+                        onUpdateSettings({ unsplashAutoRefresh: checked })
+                      }
+                    />
+                  </label>
+                </div>
+
+                <div className="mb-2.5 flex flex-wrap gap-1.5">
+                  {UNSPLASH_CATEGORIES.map((cat) => {
+                    const active = unsplashCatDraft.toLowerCase() === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          setUnsplashCatDraft(cat);
+                          onUpdateSettings({ unsplashCategory: cat });
+                        }}
+                        className={cn(
+                          "ms-btn rounded-chip px-2.5 py-1 text-[11px] font-medium capitalize shadow-[0_0_0_1px_var(--border)]",
+                          active
+                            ? "bg-accent text-accent-foreground"
+                            : "bg-surface-solid text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex gap-2">
+                    <Input
+                      value={unsplashCatDraft}
+                      onChange={(e) => {
+                        setUnsplashCatDraft(e.target.value);
+                        onUpdateSettings({ unsplashCategory: e.target.value });
+                      }}
+                      placeholder="Category or keyword (e.g. cars, porsche, tokyo)..."
+                      className="h-8 text-xs"
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={unsplashLoading}
+                      onClick={() =>
+                        void onLoadUnsplash(
+                          wallpaperThemeTab,
+                          unsplashCatDraft,
+                          unsplashKeyDraft,
+                        )
+                      }
+                    >
+                      {unsplashLoading ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      )}
+                      Load photo
+                    </Button>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Input
+                      type={showUnsplashKey ? "text" : "password"}
+                      value={unsplashKeyDraft}
+                      onChange={(e) => {
+                        setUnsplashKeyDraft(e.target.value);
+                        onUpdateSettings({ unsplashAccessKey: e.target.value });
+                      }}
+                      placeholder="Unsplash Access Key (stored locally in your browser)"
+                      className="h-8 font-mono text-xs"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowUnsplashKey((v) => !v)}
+                    >
+                      {showUnsplashKey ? "Hide" : "Show"}
+                    </Button>
+                  </div>
+                  {!getEffectiveUnsplashKey(unsplashKeyDraft) && (
+                    <p className="text-[11px] text-subtle">
+                      Paste your free Unsplash Access Key above to auto-load
+                      photos by category.
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Custom URL + local file upload */}

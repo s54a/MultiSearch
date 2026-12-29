@@ -88,6 +88,7 @@ export interface CommandBarProps {
   onOpenAllEngines: (currentQuery: string) => void;
   onRunCommand: (action: CommandAction) => void;
   onPopupBlocked: (blocked: { label: string; url: string }[]) => void;
+  onDismissZen?: () => void;
 }
 
 type DropdownItem =
@@ -211,6 +212,7 @@ export function CommandBar({
   onOpenAllEngines,
   onRunCommand,
   onPopupBlocked,
+  onDismissZen,
 }: CommandBarProps) {
   const [paramOverrides, setParamOverrides] = useState<
     Record<string, Record<string, string>>
@@ -779,6 +781,7 @@ export function CommandBar({
       }
       inputRef.current?.blur();
       setFocused(false);
+      onDismissZen?.();
       return;
     }
 
@@ -1313,7 +1316,7 @@ export function CommandBar({
                   const rowCls = cn(
                     "ms-row flex w-full items-center gap-3 rounded-inner px-3 py-2 text-left text-sm",
                     isActive
-                      ? "bg-surface-active text-foreground"
+                      ? "bg-surface-active text-foreground shadow-[inset_0_0_0_1px_var(--ring)]"
                       : "text-foreground hover:bg-surface-hover",
                   );
 

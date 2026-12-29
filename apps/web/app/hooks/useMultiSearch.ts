@@ -10,8 +10,8 @@ import {
   saveWallpaperBlob,
 } from "@/lib/idb";
 import {
-  CURRENT_SEED_VERSION,
   DEFAULT_SETTINGS,
+  CURRENT_SEED_VERSION,
   STORAGE_KEYS,
   createExportBundle,
   loadBookmarks,
@@ -27,6 +27,7 @@ import {
 import type {
   AppSettings,
   BookmarkItem,
+  CustomWallpaper,
   HistoryEntry,
   NoteItem,
   SavedPreset,
@@ -35,6 +36,7 @@ import type {
   ThemeId,
   ThemeWallpaper,
 } from "@/lib/types";
+import { fetchUnsplashPhoto, getEffectiveUnsplashKey } from "@/lib/unsplash";
 import { createId, ensureAbsoluteUrl } from "@/lib/utils";
 import { DEFAULT_WALLPAPERS } from "@/lib/wallpapers";
 
@@ -51,6 +53,7 @@ export function useMultiSearch() {
   const [uploadUrls, setUploadUrls] = useState<
     Partial<Record<ThemeId, string>>
   >({});
+  const [unsplashLoading, setUnsplashLoading] = useState(false);
   const [sharedDraft, setSharedDraft] = useState<{
     engineIds: string[];
     query: string;
@@ -78,10 +81,39 @@ export function useMultiSearch() {
     setBookmarks(loadBookmarks());
     setHistory(loadHistory());
     document.documentElement.dataset.theme = nextSettings.theme;
-    applyAccentColor(nextSettings.accentColor);
+    applyAccentColor(nextSettings.accentColor, nextSettings.theme);
     updateDynamicFavicon(
       resolveEffectiveAccent(nextSettings.theme, nextSettings.accentColor),
     );
+
+    const activeWp = nextSettings.wallpapers[nextSettings.theme];
+    const effectiveKey = getEffectiveUnsplashKey(
+      nextSettings.unsplashAccessKey,
+    );
+    if (
+      nextSettings.unsplashAutoRefresh &&
+      activeWp.source === "unsplash" &&
+      effectiveKey
+    ) {
+      void fetchUnsplashPhoto(nextSettings.unsplashCategory, effectiveKey)
+        .then((photo) => {
+          setSettings((prev) => ({
+            ...prev,
+            wallpapers: {
+              ...prev.wallpapers,
+              [nextSettings.theme]: {
+                ...prev.wallpapers[nextSettings.theme],
+                source: "unsplash",
+                value: photo.url,
+                unsplashCredit: photo.credit,
+              },
+            },
+          }));
+        })
+        .catch(() => {
+          // Keep cached photo silently on background auto-refresh failure
+        });
+    }
 
     const share = parseShareUrl();
     if (share) {
@@ -119,7 +151,7 @@ export function useMultiSearch() {
   useEffect(() => {
     if (!hydrated) return;
     document.documentElement.dataset.theme = settings.theme;
-    applyAccentColor(settings.accentColor);
+    applyAccentColor(settings.accentColor, settings.theme);
     updateDynamicFavicon(
       resolveEffectiveAccent(settings.theme, settings.accentColor),
     );
@@ -207,6 +239,105 @@ export function useMultiSearch() {
     });
     updateWallpaper(theme, DEFAULT_WALLPAPERS[theme]);
     toast("Wallpaper reset to default");
+  };
+
+  const saveCustomWallpaper = (
+    theme: ThemeId,
+    label: string,
+    kind: "solid" | "gradient",
+    value: string,
+  ) => {
+    const cleanValue = value.trim();
+    if (!cleanValue) return;
+    const item: CustomWallpaper = {
+      id: createId("wp"),
+      label:
+        label.trim() || (kind === "solid" ? cleanValue : "Custom gradient"),
+      kind,
+      value: cleanValue,
+    };
+    setSettings((prev) => ({
+      ...prev,
+      customWallpapers: [item, ...(prev.customWallpapers ?? [])],
+      wallpapers: {
+        ...prev.wallpapers,
+        [theme]: {
+          ...prev.wallpapers[theme],
+          source: "custom",
+          value: item.id,
+          unsplashCredit: undefined,
+        },
+      },
+    }));
+    toast.success(`Saved "${item.label}"`);
+  };
+
+  const deleteCustomWallpaper = (id: string) => {
+    setSettings((prev) => {
+      const nextWallpapers = { ...prev.wallpapers };
+      for (const t of ["dark", "light", "terminal"] as ThemeId[]) {
+        if (
+          nextWallpapers[t].source === "custom" &&
+          nextWallpapers[t].value === id
+        ) {
+          nextWallpapers[t] = {
+            ...nextWallpapers[t],
+            source: DEFAULT_WALLPAPERS[t].source,
+            value: DEFAULT_WALLPAPERS[t].value,
+          };
+        }
+      }
+      return {
+        ...prev,
+        customWallpapers: (prev.customWallpapers ?? []).filter(
+          (w) => w.id !== id,
+        ),
+        wallpapers: nextWallpapers,
+      };
+    });
+    toast("Removed custom wallpaper");
+  };
+
+  const loadUnsplashWallpaper = async (
+    theme: ThemeId,
+    categoryOverride?: string,
+    keyOverride?: string,
+  ) => {
+    const category =
+      (categoryOverride ?? settings.unsplashCategory) || "minimal";
+    const key = getEffectiveUnsplashKey(
+      keyOverride ?? settings.unsplashAccessKey,
+    );
+    if (!key) {
+      toast.error("Paste your Unsplash Access Key in Settings → Appearance");
+      return false;
+    }
+    setUnsplashLoading(true);
+    try {
+      const photo = await fetchUnsplashPhoto(category, key);
+      setSettings((prev) => ({
+        ...prev,
+        unsplashCategory: category,
+        wallpapers: {
+          ...prev.wallpapers,
+          [theme]: {
+            ...prev.wallpapers[theme],
+            source: "unsplash",
+            value: photo.url,
+            unsplashCredit: photo.credit,
+          },
+        },
+      }));
+      toast.success(`Loaded ${category} photo from Unsplash`);
+      return true;
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to load Unsplash photo",
+      );
+      return false;
+    } finally {
+      setUnsplashLoading(false);
+    }
   };
 
   const updateShortcut = <K extends keyof ShortcutMap>(
@@ -460,6 +591,7 @@ export function useMultiSearch() {
     bookmarks,
     history,
     uploadUrls,
+    unsplashLoading,
     sharedDraft,
     clearSharedDraft: () => setSharedDraft(null),
     updateSettings,
@@ -468,6 +600,9 @@ export function useMultiSearch() {
     updateWallpaper,
     uploadWallpaperFile,
     clearUploadedWallpaper,
+    saveCustomWallpaper,
+    deleteCustomWallpaper,
+    loadUnsplashWallpaper,
     updateShortcut,
     saveEngine,
     deleteEngine,
