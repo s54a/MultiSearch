@@ -1,0 +1,16 @@
+{
+  "name": "multisearch",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "bun --filter @multisearch/frontend dev",
+    "build": "bun --filter @multisearch/frontend build",
+    "preview": "bun --filter @multisearch/frontend preview",
+    "check": "bun --filter @multisearch/frontend check",
+    "lint": "bun --filter @multisearch/frontend lint",
+    "fmt": "bun --filter @multisearch/frontend fmt",
+    "fmt:check": "bun --filter @multisearch/frontend fmt:check"
+  }
+}
