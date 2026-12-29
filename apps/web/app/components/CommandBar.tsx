@@ -1296,64 +1296,114 @@ export function CommandBar({
         data-focused={focused}
         className="ms-surface ms-command-shell relative px-3.5 py-3"
       >
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Dedicated top chip tray when 2+ engines are selected so action buttons never wrap */}
+        <AnimatePresence initial={false}>
+          {selectedEngines.length >= 2 && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ type: "spring", duration: 0.2, bounce: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="mb-2.5 flex flex-wrap items-center gap-1.5 border-b border-border pb-2.5">
+                {selectedEngines.map((engine) => (
+                  <motion.span
+                    key={engine.id}
+                    layout
+                    initial={{ opacity: 0, scale: 0.88 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.88 }}
+                    transition={{ type: "spring", duration: 0.22, bounce: 0 }}
+                    className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft pl-1.5 pr-1 text-xs font-medium text-foreground shadow-[0_0_0_1px_var(--ring)]"
+                  >
+                    <EngineIcon
+                      name={engine.name}
+                      url={engine.url}
+                      iconUrl={engine.iconUrl}
+                      cacheLocally={settings.cacheFaviconsLocally}
+                      size="sm"
+                    />
+                    <span className="max-w-[120px] truncate">
+                      {engine.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeEngineChip(engine.id)}
+                      aria-label={`Remove ${engine.name}`}
+                      className="ms-btn flex h-5 w-5 items-center justify-center rounded-[5px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </motion.span>
+                ))}
+                <span className="ml-auto hidden pr-1 text-[11px] font-medium tabular-nums text-subtle sm:inline">
+                  {selectedEngines.length} engines
+                </span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="flex items-center gap-2">
           {/* Leading icon / active mode badge */}
           {mode.type === "note" ? (
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 text-xs font-semibold text-accent">
+            <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 text-xs font-semibold text-accent">
               <StickyNote className="h-3.5 w-3.5" />
               NOTE
             </span>
           ) : mode.type === "bookmark" ? (
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 text-xs font-semibold text-accent">
+            <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 text-xs font-semibold text-accent">
               <Bookmark className="h-3.5 w-3.5" />
               BOOKMARKS
             </span>
           ) : mode.type === "history" ? (
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 text-xs font-semibold text-accent">
+            <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 text-xs font-semibold text-accent">
               <Clock className="h-3.5 w-3.5" />
               HISTORY
             </span>
           ) : multiPickerOpen || mode.type === "multi-trigger" ? (
-            <span className="inline-flex h-7 items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 text-xs font-semibold text-accent">
+            <span className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft px-2.5 text-xs font-semibold text-accent">
               <Plus className="h-3.5 w-3.5" />
               ADD ENGINE
             </span>
-          ) : selectedEngines.length === 0 ? (
+          ) : selectedEngines.length !== 1 ? (
             <span className="flex h-7 w-7 shrink-0 items-center justify-center text-muted-foreground">
               <Search className="h-4.5 w-4.5" />
             </span>
           ) : null}
 
-          {/* Selected Engine Chips with smooth spring transitions */}
+          {/* Single inline engine chip when only 1 engine is selected */}
           <AnimatePresence initial={false}>
-            {selectedEngines.map((engine) => (
-              <motion.span
-                key={engine.id}
-                layout
-                initial={{ opacity: 0, scale: 0.85, x: -4 }}
-                animate={{ opacity: 1, scale: 1, x: 0 }}
-                exit={{ opacity: 0, scale: 0.85, x: -4 }}
-                transition={{ type: "spring", duration: 0.24, bounce: 0 }}
-                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft pl-1.5 pr-1 text-xs font-medium text-foreground shadow-[0_0_0_1px_var(--ring)]"
-              >
-                <EngineIcon
-                  name={engine.name}
-                  url={engine.url}
-                  iconUrl={engine.iconUrl}
-                  cacheLocally={settings.cacheFaviconsLocally}
-                  size="sm"
-                />
-                <span className="max-w-[110px] truncate">{engine.name}</span>
-                <button
-                  type="button"
-                  onClick={() => removeEngineChip(engine.id)}
-                  aria-label={`Remove ${engine.name}`}
-                  className="ms-btn flex h-5 w-5 items-center justify-center rounded-[5px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+            {selectedEngines.length === 1 &&
+              selectedEngines.map((engine) => (
+                <motion.span
+                  key={engine.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.85, x: -4 }}
+                  animate={{ opacity: 1, scale: 1, x: 0 }}
+                  exit={{ opacity: 0, scale: 0.85, x: -4 }}
+                  transition={{ type: "spring", duration: 0.24, bounce: 0 }}
+                  className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-chip bg-accent-soft pl-1.5 pr-1 text-xs font-medium text-foreground shadow-[0_0_0_1px_var(--ring)]"
                 >
-                  <X className="h-3 w-3" />
-                </button>
-              </motion.span>
-            ))}
+                  <EngineIcon
+                    name={engine.name}
+                    url={engine.url}
+                    iconUrl={engine.iconUrl}
+                    cacheLocally={settings.cacheFaviconsLocally}
+                    size="sm"
+                  />
+                  <span className="max-w-[140px] truncate">{engine.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeEngineChip(engine.id)}
+                    aria-label={`Remove ${engine.name}`}
+                    className="ms-btn flex h-5 w-5 items-center justify-center rounded-[5px] text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </motion.span>
+              ))}
           </AnimatePresence>
 
           {/* Main input */}
@@ -1382,7 +1432,7 @@ export function CommandBar({
                     : `Search ${defaultEngine.name}, or type yt + Space, n for note...`
             }
             aria-label="MultiSearch command bar"
-            className="min-w-[180px] flex-1 bg-transparent py-1 text-[15px] text-foreground placeholder:text-subtle outline-none"
+            className="min-w-0 flex-1 bg-transparent py-1 text-[15px] text-foreground placeholder:text-subtle outline-none"
           />
 
           {/* Compact trailing action buttons */}
