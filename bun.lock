@@ -5,8 +5,8 @@
     "": {
       "name": "multisearch",
     },
-    "frontend": {
-      "name": "@multisearch/frontend",
+    "apps/web": {
+      "name": "@multisearch/web",
       "version": "2.0.0",
       "dependencies": {
         "@radix-ui/react-dialog": "^1.1.15",
@@ -174,7 +174,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@multisearch/frontend": ["@multisearch/frontend@workspace:frontend"],
+    "@multisearch/web": ["@multisearch/web@workspace:apps/web"],
 
     "@radix-ui/react-arrow": ["@radix-ui/react-arrow@1.1.23", "", { "dependencies": { "@radix-ui/react-primitive": "2.2.6" }, "peerDependencies": { "@types/react": "*", "@types/react-dom": "*", "react": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc", "react-dom": "^16.8 || ^17.0 || ^18.0 || ^19.0 || ^19.0.0-rc" }, "optionalPeers": ["@types/react", "@types/react-dom"] }, "sha512-R7ghLPLJBKhZoc37Jsf2ZBSk409NsJwena7aMsVwXga84NJtT5sVlxRqWquJmGdEO/C7gmMNvf7Z226yhJaVeA=="],
 

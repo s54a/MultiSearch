@@ -2,15 +2,17 @@
   "name": "multisearch",
   "private": true,
   "workspaces": [
-    "frontend"
+    "apps/*",
+    "packages/*"
   ],
   "scripts": {
-    "dev": "bun --filter @multisearch/frontend dev",
-    "build": "bun --filter @multisearch/frontend build",
-    "preview": "bun --filter @multisearch/frontend preview",
-    "check": "bun --filter @multisearch/frontend check",
-    "lint": "bun --filter @multisearch/frontend lint",
-    "fmt": "bun --filter @multisearch/frontend fmt",
-    "fmt:check": "bun --filter @multisearch/frontend fmt:check"
+    "dev": "bun --filter @multisearch/web dev",
+    "build": "bun --filter @multisearch/web build",
+    "preview": "bun --filter @multisearch/web preview",
+    "check": "bun --filter @multisearch/web check",
+    "lint": "bun --filter @multisearch/web lint",
+    "fmt": "bun --filter @multisearch/web fmt",
+    "fmt:check": "bun --filter @multisearch/web fmt:check",
+    "deploy:web": "bun run build && cd apps/web && bunx wrangler deploy"
   }
 }
