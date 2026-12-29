@@ -145,6 +145,8 @@ export interface AppSettings {
   advancedShortTokenMode: boolean;
   /** Show subtle clock above the command bar */
   showClock: boolean;
+  /** Show quiet quote below the pinned dock in normal mode */
+  showQuote: boolean;
   /** Include seconds in clocks (top bar & Zen mode) */
   showSeconds: boolean;
   /** Zen mode: hides MultiSearch title and search bar until you type */

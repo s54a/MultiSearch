@@ -54,6 +54,7 @@ export type CommandAction =
       type: "toggle-setting";
       key:
         | "showClock"
+        | "showQuote"
         | "showSeconds"
         | "zenMode"
         | "zenShowClock"
@@ -338,6 +339,21 @@ export function buildBuiltinCommands(settings: AppSettings): BuiltinCommand[] {
       badge: "Open",
       icon: "notes",
       action: { type: "open-guide" },
+    },
+    {
+      id: "cmd-toggle-quote-normal",
+      label: "Toggle Quote (Normal Mode)",
+      description: "Show or hide the quiet quote below the dock in normal mode",
+      keywords: ["show quote", "hide quote", "toggle quote", "quotes show"],
+      badge: "Toggle",
+      icon: "notes",
+      activeLabel: settings.showQuote ? "On" : "Off",
+      keepOpen: true,
+      action: {
+        type: "toggle-setting",
+        key: "showQuote",
+        label: "Quote",
+      },
     },
     {
       id: "cmd-quote-naval",

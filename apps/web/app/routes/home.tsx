@@ -114,7 +114,7 @@ export default function Home() {
         toast(`Corner radius: ${action.label} (${action.px}px)`);
         return;
       case "set-quote-source": {
-        ms.updateSettings({ quoteSource: action.source });
+        ms.updateSettings({ quoteSource: action.source, showQuote: true });
         const next = pickQuoteOnLoad(
           action.source,
           parseCustomQuotes(ms.settings.zenCustomQuote),
@@ -127,6 +127,9 @@ export default function Home() {
         return;
       }
       case "next-quote": {
+        if (!ms.settings.showQuote && !ms.settings.zenMode) {
+          ms.updateSettings({ showQuote: true });
+        }
         const next = pickQuoteOnLoad(
           ms.settings.quoteSource,
           parseCustomQuotes(ms.settings.zenCustomQuote),
@@ -736,6 +739,38 @@ export default function Home() {
                     ))}
                   </div>
                 )}
+
+              {/* Quiet quote in normal mode (click to cycle; hides cleanly behind dropdown) */}
+              {!ms.settings.zenMode && ms.settings.showQuote && activeQuote && (
+                <button
+                  type="button"
+                  aria-hidden={dropdownOpen}
+                  onClick={() => {
+                    setActiveQuote(
+                      pickQuoteOnLoad(
+                        ms.settings.quoteSource,
+                        parseCustomQuotes(ms.settings.zenCustomQuote),
+                        activeQuote.text,
+                      ),
+                    );
+                  }}
+                  title="Click for another quote"
+                  className={
+                    dropdownOpen
+                      ? "pointer-events-none mt-8 max-w-lg text-center opacity-0 transition-opacity duration-150"
+                      : "mt-8 max-w-lg text-center opacity-100 transition-opacity duration-150 hover:opacity-90"
+                  }
+                >
+                  <p className="text-xs italic text-muted-foreground/85 sm:text-sm">
+                    “{activeQuote.text}”
+                  </p>
+                  {activeQuote.author && (
+                    <span className="mt-1 block text-[11px] font-medium tracking-wide text-subtle">
+                      — {activeQuote.author}
+                    </span>
+                  )}
+                </button>
+              )}
 
               {/* Popup-blocker fallback banner */}
               <AnimatePresence>

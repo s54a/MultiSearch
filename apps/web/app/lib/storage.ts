@@ -43,6 +43,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   multiEngineTrigger: "!",
   advancedShortTokenMode: false,
   showClock: true,
+  showQuote: true,
   showSeconds: false,
   zenMode: false,
   zenShowClock: true,

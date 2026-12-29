@@ -311,6 +311,21 @@ export function SettingsDialog({
 
             <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
               <div>
+                <p className="text-sm font-medium">Show quote in normal mode</p>
+                <p className="text-xs text-muted-foreground">
+                  Quiet quote below the dock (click to cycle).
+                </p>
+              </div>
+              <Switch
+                checked={settings.showQuote}
+                onCheckedChange={(checked) =>
+                  onUpdateSettings({ showQuote: checked })
+                }
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+              <div>
                 <p className="text-sm font-medium">Show time in seconds</p>
                 <p className="text-xs text-muted-foreground">
                   Applies to both the top-bar clock and Zen mode clock.
