@@ -139,3 +139,43 @@ document.querySelector(".search").addEventListener("keydown", (event) => {
     openURL(`https://www.google.com`, "/search?q=", query);
   }
 });
+// // Create a searchable array with platform names
+// const searchable = [
+//   ...Object.values(platforms.col1)
+//     .flat()
+//     .map((platform) => platform.name),
+//   ...(platforms.col2 || []).map((platform) => platform.name),
+//   ...Object.values(platforms.col3)
+//     .flat()
+//     .map((platform) => platform.name),
+// ];
+
+// const searchInput = document.getElementById("search");
+// const searchWrapper = document.querySelector(".col2");
+// const resultsWrapper = document.querySelector(".results");
+
+// searchInput.addEventListener("keyup", () => {
+//   let results = [];
+//   let input = searchInput.value;
+//   if (input.length) {
+//     results = searchable.filter((item) => {
+//       return item.toLowerCase().includes(input.toLowerCase());
+//     });
+//   }
+//   renderResults(results);
+// });
+
+// function renderResults(results) {
+//   if (!results.length) {
+//     return searchWrapper.classList.remove("show");
+//   }
+
+//   const content = results
+//     .map((item) => {
+//       return `<li>${item}</li>`;
+//     })
+//     .join("");
+
+//   searchWrapper.classList.add("show");
+//   resultsWrapper.innerHTML = `<ul>${content}</ul>`;
+// }
