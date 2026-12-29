@@ -214,7 +214,7 @@ export default function Home() {
     : "";
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip text-foreground">
+    <div className="relative isolate flex min-h-screen flex-col overflow-x-clip text-foreground">
       <WallpaperBackdrop
         theme={theme}
         wallpaper={activeWallpaper}

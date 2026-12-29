@@ -9,7 +9,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ACCENT_SWATCHES, normalizeHex } from "@/lib/accent";
 import type {
   AppSettings,
@@ -90,6 +90,18 @@ export function SettingsDialog({
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const wpFileRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
+
+  // Sync theme tab and input drafts to the active theme when Settings opens
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      setWallpaperThemeTab(settings.theme);
+      const wp = settings.wallpapers[settings.theme];
+      setUrlDraft(wp.source === "url" ? wp.value : "");
+      setHexDraft(settings.accentColor ?? "");
+    }
+    wasOpenRef.current = open;
+  }, [open, settings.theme, settings.wallpapers, settings.accentColor]);
 
   const searchableEngines = engines.filter((e) => !e.directOnly);
   const activeWp = settings.wallpapers[wallpaperThemeTab];
@@ -420,6 +432,25 @@ export function SettingsDialog({
               </div>
 
               {/* Presets grid */}
+              {wallpaperThemeTab !== settings.theme && (
+                <div className="mb-3 flex items-center justify-between gap-2 rounded-inner bg-muted px-3 py-2 text-[11px] text-muted-foreground shadow-[0_0_0_1px_var(--border)]">
+                  <span>
+                    Editing the{" "}
+                    <strong className="font-semibold capitalize text-foreground">
+                      {wallpaperThemeTab}
+                    </strong>{" "}
+                    theme wallpaper (active:{" "}
+                    <span className="capitalize">{settings.theme}</span>).
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSetTheme(wallpaperThemeTab)}
+                    className="ms-btn shrink-0 font-semibold text-accent hover:underline"
+                  >
+                    Switch theme
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {WALLPAPER_PRESETS[wallpaperThemeTab].map((preset) => {
                   const isSelected =
@@ -429,12 +460,13 @@ export function SettingsDialog({
                     <button
                       key={preset.id}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
                         onUpdateWallpaper(wallpaperThemeTab, {
                           source: "preset",
                           value: preset.id,
-                        })
-                      }
+                        });
+                        setUrlDraft("");
+                      }}
                       className={cn(
                         "group relative overflow-hidden rounded-inner text-left shadow-[0_0_0_1px_var(--border)]",
                         isSelected && "shadow-[0_0_0_2px_var(--accent)]",

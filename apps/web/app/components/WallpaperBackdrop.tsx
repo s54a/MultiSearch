@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { ThemeId, ThemeWallpaper } from "@/lib/types";
 import { findWallpaperPreset } from "@/lib/wallpapers";
@@ -13,6 +14,7 @@ export function WallpaperBackdrop({
   wallpaper,
   uploadUrl,
 }: WallpaperBackdropProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   let backgroundImage: string | null = null;
   let backgroundCss: string | null = null;
 
@@ -35,7 +37,7 @@ export function WallpaperBackdrop({
       ? "radial-gradient(ellipse 75% 55% at 15% 10%, rgba(15, 118, 110, 0.12), transparent 60%), linear-gradient(180deg, #f6f2ea 0%, #ebe5d8 100%)"
       : theme === "terminal"
         ? "radial-gradient(ellipse 65% 45% at 50% 42%, rgba(74, 222, 128, 0.12), transparent 65%), #040705"
-        : "radial-gradient(ellipse 80% 55% at 50% -10%, rgba(245, 165, 36, 0.2), transparent 60%), linear-gradient(180deg, #0b0d11 0%, #090a0d 100%)";
+        : "radial-gradient(ellipse 80% 55% at 50% -10%, rgba(56, 189, 248, 0.16), transparent 60%), linear-gradient(180deg, #0b0d11 0%, #090a0d 100%)";
 
   const dimAlpha = Math.max(0, Math.min(85, wallpaper.dim)) / 100;
   const blurPx = Math.max(0, Math.min(24, wallpaper.blur));
@@ -43,7 +45,7 @@ export function WallpaperBackdrop({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
       {/* Base gradient layer */}
       <div
@@ -52,10 +54,12 @@ export function WallpaperBackdrop({
       />
 
       {/* Image wallpaper layer (when selected or uploaded) */}
-      {backgroundImage && (
+      {backgroundImage && failedSrc !== backgroundImage && (
         <img
+          key={backgroundImage}
           src={backgroundImage}
           alt=""
+          onError={() => setFailedSrc(backgroundImage)}
           className="absolute inset-0 h-full w-full scale-[1.03] object-cover transition-[opacity,filter] duration-500"
           style={{
             filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
