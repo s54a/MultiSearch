@@ -226,7 +226,7 @@
   font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1;
-  border-radius: 5px;
+  border-radius: var(--radius-kbd, 5px);
   color: var(--muted-fg);
   background: var(--muted);
   box-shadow: 0 0 0 1px var(--border);

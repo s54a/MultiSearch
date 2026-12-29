@@ -1,4 +1,5 @@
 import { DEFAULT_ENGINES } from "./default-engines";
+import { DEFAULT_BORDER_RADIUS } from "./radius";
 import type {
   AppSettings,
   BookmarkItem,
@@ -35,6 +36,7 @@ export const CURRENT_SEED_VERSION = 3;
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
   accentColor: undefined,
+  borderRadius: DEFAULT_BORDER_RADIUS,
   seedVersion: CURRENT_SEED_VERSION,
   defaultEngineId: "google",
   openInNewTabByDefault: false,

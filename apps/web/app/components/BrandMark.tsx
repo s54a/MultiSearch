@@ -1,9 +1,11 @@
 import { useId } from "react";
-import { deriveBrandPalette } from "@/lib/brand";
+import { deriveBrandPalette, deriveBrandRadii } from "@/lib/brand";
+import { DEFAULT_BORDER_RADIUS } from "@/lib/radius";
 import { cn } from "@/lib/utils";
 
 interface BrandMarkProps {
   accent?: string;
+  borderRadius?: number;
   size?: number;
   className?: string;
   title?: string;
@@ -11,10 +13,11 @@ interface BrandMarkProps {
 
 /**
  * MultiSearch "Stacked Lens" brand emblem.
- * Automatically adapts gradient shading and lens contrast to any accent hex.
+ * Automatically adapts gradient shading, lens contrast, and corner radius to app settings.
  */
 export function BrandMark({
   accent = "#38bdf8",
+  borderRadius = DEFAULT_BORDER_RADIUS,
   size = 28,
   className,
   title,
@@ -24,6 +27,7 @@ export function BrandMark({
   const bgId = `ms-bg-${safeId}`;
   const rimId = `ms-rim-${safeId}`;
   const palette = deriveBrandPalette(accent);
+  const radii = deriveBrandRadii(borderRadius);
 
   return (
     <svg
@@ -63,13 +67,20 @@ export function BrandMark({
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0.06" />
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="60" height="60" rx="16" fill={`url(#${bgId})`} />
+      <rect
+        x="2"
+        y="2"
+        width="60"
+        height="60"
+        rx={radii.outer}
+        fill={`url(#${bgId})`}
+      />
       <rect
         x="3"
         y="3"
         width="58"
         height="58"
-        rx="15"
+        rx={radii.rim}
         stroke={`url(#${rimId})`}
         strokeWidth="1.5"
       />
@@ -78,7 +89,7 @@ export function BrandMark({
         y="12"
         width="24"
         height="24"
-        rx="7"
+        rx={radii.back}
         fill={palette.ink}
         fillOpacity="0.22"
       />
@@ -87,11 +98,18 @@ export function BrandMark({
         y="18"
         width="25"
         height="25"
-        rx="7.5"
+        rx={radii.mid}
         fill={palette.ink}
         fillOpacity="0.38"
       />
-      <rect x="12" y="24" width="28" height="28" rx="8.5" fill={palette.ink} />
+      <rect
+        x="12"
+        y="24"
+        width="28"
+        height="28"
+        rx={radii.front}
+        fill={palette.ink}
+      />
       <circle
         cx="24.5"
         cy="36.5"

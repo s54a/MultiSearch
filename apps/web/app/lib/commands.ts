@@ -1,4 +1,5 @@
 import { ACCENT_SWATCHES } from "./accent";
+import { RADIUS_PRESETS } from "./radius";
 import type { AppSettings, ThemeId } from "./types";
 import { WALLPAPER_PRESETS } from "./wallpapers";
 
@@ -33,6 +34,7 @@ export type CommandAction =
   | { type: "set-theme"; theme: ThemeId }
   | { type: "cycle-theme" }
   | { type: "set-accent"; hex: string; label: string }
+  | { type: "set-radius"; px: number; label: string }
   | { type: "set-wallpaper"; theme: ThemeId; presetId: string; label: string }
   | {
       type: "set-custom-wallpaper";
@@ -509,11 +511,32 @@ export function buildBuiltinCommands(settings: AppSettings): BuiltinCommand[] {
     action: { type: "set-accent", hex: swatch.hex, label: swatch.label },
   }));
 
+  // Live border radius presets
+  const radiusCommands: BuiltinCommand[] = RADIUS_PRESETS.map((preset) => ({
+    id: `cmd-radius-${preset.id}`,
+    label: `Radius: ${preset.label}`,
+    description: `Set app & logo corner radius to ${preset.px}px`,
+    keywords: [
+      "radius",
+      "border radius",
+      "corners",
+      "rounded",
+      preset.label.toLowerCase(),
+      `radius ${preset.label.toLowerCase()}`,
+    ],
+    badge: "Layout",
+    icon: "settings",
+    activeLabel: settings.borderRadius === preset.px ? "Active" : undefined,
+    keepOpen: true,
+    action: { type: "set-radius", px: preset.px, label: preset.label },
+  }));
+
   return [
     ...core,
     ...wallpaperCommands,
     ...customWpCommands,
     ...accentCommands,
+    ...radiusCommands,
   ];
 }
 

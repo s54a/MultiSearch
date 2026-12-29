@@ -96,6 +96,10 @@ export default function Home() {
         ms.updateSettings({ accentColor: action.hex });
         toast(`Accent: ${action.label}`);
         return;
+      case "set-radius":
+        ms.updateSettings({ borderRadius: action.px });
+        toast(`Corner radius: ${action.label} (${action.px}px)`);
+        return;
       case "set-wallpaper":
         ms.updateWallpaper(action.theme, {
           source: "preset",
@@ -541,6 +545,7 @@ export default function Home() {
                     <>
                       <BrandMark
                         accent={effectiveAccent}
+                        borderRadius={ms.settings.borderRadius}
                         size={46}
                         className="h-10 w-10 sm:h-13 sm:w-13"
                       />
@@ -719,7 +724,11 @@ export default function Home() {
               </span>
               <span className="ml-auto flex items-center gap-3 tabular-nums">
                 <span className="inline-flex items-center gap-1.5">
-                  <BrandMark accent={effectiveAccent} size={14} />
+                  <BrandMark
+                    accent={effectiveAccent}
+                    borderRadius={ms.settings.borderRadius}
+                    size={14}
+                  />
                   {ms.engines.length} engines · local-first
                 </span>
                 <a
@@ -743,6 +752,7 @@ export default function Home() {
         engines={ms.engines}
         defaultEngineId={ms.settings.defaultEngineId}
         accentColor={effectiveAccent}
+        borderRadius={ms.settings.borderRadius}
         cacheFaviconsLocally={ms.settings.cacheFaviconsLocally}
         initialQuery={allEnginesInitialQuery}
         onSetDefault={(id) => ms.updateSettings({ defaultEngineId: id })}

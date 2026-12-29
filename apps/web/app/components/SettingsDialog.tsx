@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { ACCENT_SWATCHES, normalizeHex } from "@/lib/accent";
 import { resolveEffectiveAccent } from "@/lib/brand";
 import type { SettingsTab } from "@/lib/commands";
+import { RADIUS_PRESETS } from "@/lib/radius";
 import type {
   AppSettings,
   SearchEngine,
@@ -168,7 +169,11 @@ export function SettingsDialog({
       <DialogContent className="h-[min(84vh,680px)] w-[min(94vw,700px)]">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
-            <BrandMark accent={effectiveAccent} size={26} />
+            <BrandMark
+              accent={effectiveAccent}
+              borderRadius={settings.borderRadius}
+              size={26}
+            />
             <DialogTitle>Settings</DialogTitle>
           </div>
           <DialogDescription>
@@ -537,6 +542,64 @@ export function SettingsDialog({
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Corner Radius (scales entire app + logo + favicon) */}
+            <div className="border-t border-border pt-4">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Corner Radius
+                  </p>
+                  <p className="text-[11px] text-subtle">
+                    Adjusts cards, search bar, logo mark, and tab favicon.
+                  </p>
+                </div>
+                <span className="font-mono text-xs tabular-nums text-accent">
+                  {settings.borderRadius}px
+                </span>
+              </div>
+
+              <div className="mb-3 grid grid-cols-4 gap-2">
+                {RADIUS_PRESETS.map((preset) => {
+                  const active = settings.borderRadius === preset.px;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() =>
+                        onUpdateSettings({ borderRadius: preset.px })
+                      }
+                      className={cn(
+                        "ms-btn flex flex-col items-center gap-1.5 bg-muted px-2 py-2.5 text-center shadow-[0_0_0_1px_var(--border)]",
+                        active &&
+                          "bg-accent-soft shadow-[0_0_0_1.5px_var(--accent)]",
+                      )}
+                      style={{ borderRadius: `${preset.px}px` }}
+                    >
+                      <span
+                        className="h-5 w-8 bg-foreground/15 shadow-[inset_0_0_0_1.5px_var(--border-strong)]"
+                        style={{
+                          borderRadius: `${Math.round(preset.px * 0.55)}px`,
+                        }}
+                      />
+                      <span className="text-[11px] font-medium">
+                        {preset.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <Slider
+                min={0}
+                max={20}
+                step={1}
+                value={[settings.borderRadius]}
+                onValueChange={([borderRadius]) =>
+                  onUpdateSettings({ borderRadius })
+                }
+              />
             </div>
 
             <div className="border-t border-border pt-4">

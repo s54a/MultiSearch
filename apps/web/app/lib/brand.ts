@@ -4,6 +4,7 @@ import {
   relativeLuminance,
   THEME_DEFAULT_ACCENTS,
 } from "./accent";
+import { DEFAULT_BORDER_RADIUS, radiusToScale } from "./radius";
 import type { ThemeId } from "./types";
 
 export interface BrandPalette {
@@ -38,12 +39,36 @@ export function deriveBrandPalette(accentHex: string): BrandPalette {
   };
 }
 
+export interface BrandRadii {
+  outer: number;
+  rim: number;
+  back: number;
+  mid: number;
+  front: number;
+}
+
+export function deriveBrandRadii(borderRadiusPx?: number): BrandRadii {
+  const t = Math.min(1.15, radiusToScale(borderRadiusPx));
+  return {
+    outer: Number((16 * t).toFixed(2)),
+    rim: Number((15 * t).toFixed(2)),
+    back: Number((7 * t).toFixed(2)),
+    mid: Number((7.5 * t).toFixed(2)),
+    front: Number((8.5 * t).toFixed(2)),
+  };
+}
+
 /**
- * Generates the MultiSearch "Stacked Lens" brand mark SVG for any accent hex.
+ * Generates the MultiSearch "Stacked Lens" brand mark SVG for any accent hex & corner radius.
  * Single source of truth for static assets, React UI, and dynamic tab favicons.
  */
-export function buildBrandSvg(accentHex: string, idPrefix = "ms"): string {
+export function buildBrandSvg(
+  accentHex: string,
+  idPrefix = "ms",
+  borderRadiusPx = DEFAULT_BORDER_RADIUS,
+): string {
   const p = deriveBrandPalette(accentHex);
+  const r = deriveBrandRadii(borderRadiusPx);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="${idPrefix}-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
@@ -56,22 +81,25 @@ export function buildBrandSvg(accentHex: string, idPrefix = "ms"): string {
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#${idPrefix}-bg)"/>
-  <rect x="3" y="3" width="58" height="58" rx="15" stroke="url(#${idPrefix}-rim)" stroke-width="1.5"/>
-  <rect x="27" y="12" width="24" height="24" rx="7" fill="${p.ink}" fill-opacity="0.22"/>
-  <rect x="20" y="18" width="25" height="25" rx="7.5" fill="${p.ink}" fill-opacity="0.38"/>
-  <rect x="12" y="24" width="28" height="28" rx="8.5" fill="${p.ink}"/>
+  <rect x="2" y="2" width="60" height="60" rx="${r.outer}" fill="url(#${idPrefix}-bg)"/>
+  <rect x="3" y="3" width="58" height="58" rx="${r.rim}" stroke="url(#${idPrefix}-rim)" stroke-width="1.5"/>
+  <rect x="27" y="12" width="24" height="24" rx="${r.back}" fill="${p.ink}" fill-opacity="0.22"/>
+  <rect x="20" y="18" width="25" height="25" rx="${r.mid}" fill="${p.ink}" fill-opacity="0.38"/>
+  <rect x="12" y="24" width="28" height="28" rx="${r.front}" fill="${p.ink}"/>
   <circle cx="24.5" cy="36.5" r="6" stroke="${p.lensStroke}" stroke-width="3.4"/>
   <path d="M29 41L33.5 45.5" stroke="${p.lensStroke}" stroke-width="3.4" stroke-linecap="round"/>
 </svg>`;
 }
 
-export function buildFaviconDataUrl(accentHex: string): string {
-  const svg = buildBrandSvg(accentHex, "fav");
+export function buildFaviconDataUrl(
+  accentHex: string,
+  borderRadiusPx = DEFAULT_BORDER_RADIUS,
+): string {
+  const svg = buildBrandSvg(accentHex, "fav", borderRadiusPx);
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-let lastFaviconAccent: string | null = null;
+let lastFaviconKey: string | null = null;
 let faviconRevision = 0;
 
 function setHeadFavicon(type: string, href: string, sizes?: string): void {
@@ -92,16 +120,20 @@ function setHeadFavicon(type: string, href: string, sizes?: string): void {
 /**
  * Replaces all icon <link> tags with a freshly rasterized 64x64 PNG (plus SVG
  * immediate paint fallback) so Chromium/Brave/Edge/Firefox/Safari always repaint
- * the browser tab favicon when the accent color or theme changes.
+ * the browser tab favicon when the accent color, theme, or radius changes.
  */
-export function updateDynamicFavicon(accentHex: string): void {
+export function updateDynamicFavicon(
+  accentHex: string,
+  borderRadiusPx = DEFAULT_BORDER_RADIUS,
+): void {
   if (typeof document === "undefined") return;
   const normalized = normalizeHex(accentHex) ?? THEME_DEFAULT_ACCENTS.dark;
-  if (lastFaviconAccent === normalized) return;
-  lastFaviconAccent = normalized;
+  const cacheKey = `${normalized}|${Math.round(borderRadiusPx)}`;
+  if (lastFaviconKey === cacheKey) return;
+  lastFaviconKey = cacheKey;
 
   const rev = ++faviconRevision;
-  const svgUrl = buildFaviconDataUrl(normalized);
+  const svgUrl = buildFaviconDataUrl(normalized, borderRadiusPx);
 
   // Immediately drop any static /favicon.ico and apply the SVG data URL
   setHeadFavicon("image/svg+xml", svgUrl);

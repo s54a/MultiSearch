@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { applyAccentColor } from "@/lib/accent";
 import { resolveEffectiveAccent, updateDynamicFavicon } from "@/lib/brand";
 import { DEFAULT_ENGINES } from "@/lib/default-engines";
+import { applyBorderRadius } from "@/lib/radius";
 import {
   clearCachedFavicons,
   deleteWallpaperBlob,
@@ -91,8 +92,10 @@ export function useMultiSearch() {
     setHistory(loadHistory());
     document.documentElement.dataset.theme = nextSettings.theme;
     applyAccentColor(nextSettings.accentColor, nextSettings.theme);
+    applyBorderRadius(nextSettings.borderRadius);
     updateDynamicFavicon(
       resolveEffectiveAccent(nextSettings.theme, nextSettings.accentColor),
+      nextSettings.borderRadius,
     );
 
     const activeWp = nextSettings.wallpapers[nextSettings.theme];
@@ -156,15 +159,17 @@ export function useMultiSearch() {
     };
   }, []);
 
-  // Sync theme attribute, custom accent color, and live tab favicon to <html>
+  // Sync theme attribute, custom accent color, border radius, and live tab favicon to <html>
   useEffect(() => {
     if (!hydrated) return;
     document.documentElement.dataset.theme = settings.theme;
     applyAccentColor(settings.accentColor, settings.theme);
+    applyBorderRadius(settings.borderRadius);
     updateDynamicFavicon(
       resolveEffectiveAccent(settings.theme, settings.accentColor),
+      settings.borderRadius,
     );
-  }, [settings.theme, settings.accentColor, hydrated]);
+  }, [settings.theme, settings.accentColor, settings.borderRadius, hydrated]);
 
   // Persist slices after hydration
   useEffect(() => {

@@ -34,6 +34,7 @@ interface AllEnginesDialogProps {
   engines: SearchEngine[];
   defaultEngineId: string;
   accentColor?: string;
+  borderRadius?: number;
   cacheFaviconsLocally: boolean;
   initialQuery: string;
   onSetDefault: (id: string) => void;
@@ -53,6 +54,7 @@ export function AllEnginesDialog({
   engines,
   defaultEngineId,
   accentColor,
+  borderRadius,
   cacheFaviconsLocally,
   initialQuery,
   onSetDefault,
@@ -126,7 +128,11 @@ export function AllEnginesDialog({
         <DialogHeader>
           <div className="flex flex-wrap items-center justify-between gap-2 pr-4">
             <div className="flex items-center gap-3">
-              <BrandMark accent={accentColor} size={28} />
+              <BrandMark
+                accent={accentColor}
+                borderRadius={borderRadius}
+                size={28}
+              />
               <div>
                 <DialogTitle>All Search Engines ({engines.length})</DialogTitle>
                 <DialogDescription>

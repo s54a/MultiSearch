@@ -3,12 +3,14 @@ import {
   buildBrandSvg,
   buildFaviconDataUrl,
   deriveBrandPalette,
+  deriveBrandRadii,
   resolveEffectiveAccent,
 } from "../brand";
 import { evaluateCalc } from "../calc";
 import { buildBuiltinCommands, matchCommands } from "../commands";
 import { DEFAULT_ENGINES } from "../default-engines";
 import { matchEngines } from "../fuzzy";
+import { clampBorderRadius } from "../radius";
 import { DEFAULT_SETTINGS } from "../storage";
 import { buildEngineUrl, parseQueryParams } from "../url-builder";
 
@@ -104,4 +106,12 @@ test("brand SVG and favicon adapt dynamically to theme and accent color", () => 
   expect(buildFaviconDataUrl("#34d399")).toStartWith(
     "data:image/svg+xml;charset=utf-8,",
   );
+
+  // Border radius scales both outer app clamping and Stacked Lens SVG rx values
+  expect(clampBorderRadius(-5)).toBe(0);
+  expect(clampBorderRadius(42)).toBe(20);
+  expect(deriveBrandRadii(0).outer).toBe(0);
+  expect(deriveBrandRadii(0).front).toBe(0);
+  expect(deriveBrandRadii(18).outer).toBe(16);
+  expect(buildBrandSvg("#38bdf8", "sharp", 0)).toContain('rx="0"');
 });

@@ -18,6 +18,14 @@ const THEME_INIT_SCRIPT = `
     const parsed = raw ? JSON.parse(raw) : {};
     const theme = parsed.theme || "dark";
     document.documentElement.dataset.theme = theme;
+    const rad = typeof parsed.borderRadius === "number" && Number.isFinite(parsed.borderRadius)
+      ? Math.max(0, Math.min(20, Math.round(parsed.borderRadius)))
+      : 12;
+    const rs = document.documentElement.style;
+    rs.setProperty("--radius-outer", rad + "px");
+    rs.setProperty("--radius-inner", Math.round(rad * 0.68) + "px");
+    rs.setProperty("--radius-chip", Math.round(rad * 0.45) + "px");
+    rs.setProperty("--radius-kbd", Math.min(6, Math.round(rad * 0.3)) + "px");
     const defaults = { dark: "#38bdf8", light: "#0f766e", terminal: "#4ade80" };
     let accent = defaults[theme] || "#38bdf8";
     const hexByte = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
@@ -41,7 +49,8 @@ const THEME_INIT_SCRIPT = `
       s.setProperty("--surface-active", "rgba(" + ur + "," + ug + "," + ub + "," + (theme === "light" ? "0.18" : "0.14") + ")");
       s.setProperty("--ring", "rgba(" + ur + "," + ug + "," + ub + "," + (theme === "light" ? "0.58" : "0.52") + ")");
     }
-    if (accent.toLowerCase() !== "#38bdf8") {
+    if (accent.toLowerCase() !== "#38bdf8" || rad !== 12) {
+      const t = Math.min(1.15, rad / 18);
       const n = parseInt(accent.slice(1), 16);
       const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
       const light = mixRgb(r, g, b, 255, 255, 255, 0.32);
@@ -49,7 +58,7 @@ const THEME_INIT_SCRIPT = `
       const bright = getLum(r, g, b) > 0.36;
       const ink = bright ? "#07131e" : "#f8fafc";
       const lens = bright ? light : accent;
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="fi-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="' + light + '"/><stop offset="48%" stop-color="' + accent + '"/><stop offset="100%" stop-color="' + dark + '"/></linearGradient><linearGradient id="fi-rim" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff" stop-opacity="0.46"/><stop offset="100%" stop-color="#fff" stop-opacity="0.06"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#fi-bg)"/><rect x="3" y="3" width="58" height="58" rx="15" stroke="url(#fi-rim)" stroke-width="1.5"/><rect x="27" y="12" width="24" height="24" rx="7" fill="' + ink + '" fill-opacity="0.22"/><rect x="20" y="18" width="25" height="25" rx="7.5" fill="' + ink + '" fill-opacity="0.38"/><rect x="12" y="24" width="28" height="28" rx="8.5" fill="' + ink + '"/><circle cx="24.5" cy="36.5" r="6" stroke="' + lens + '" stroke-width="3.4"/><path d="M29 41L33.5 45.5" stroke="' + lens + '" stroke-width="3.4" stroke-linecap="round"/></svg>';
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><defs><linearGradient id="fi-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="' + light + '"/><stop offset="48%" stop-color="' + accent + '"/><stop offset="100%" stop-color="' + dark + '"/></linearGradient><linearGradient id="fi-rim" x1="32" y1="2" x2="32" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff" stop-opacity="0.46"/><stop offset="100%" stop-color="#fff" stop-opacity="0.06"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="' + (16 * t).toFixed(2) + '" fill="url(#fi-bg)"/><rect x="3" y="3" width="58" height="58" rx="' + (15 * t).toFixed(2) + '" stroke="url(#fi-rim)" stroke-width="1.5"/><rect x="27" y="12" width="24" height="24" rx="' + (7 * t).toFixed(2) + '" fill="' + ink + '" fill-opacity="0.22"/><rect x="20" y="18" width="25" height="25" rx="' + (7.5 * t).toFixed(2) + '" fill="' + ink + '" fill-opacity="0.38"/><rect x="12" y="24" width="28" height="28" rx="' + (8.5 * t).toFixed(2) + '" fill="' + ink + '"/><circle cx="24.5" cy="36.5" r="6" stroke="' + lens + '" stroke-width="3.4"/><path d="M29 41L33.5 45.5" stroke="' + lens + '" stroke-width="3.4" stroke-linecap="round"/></svg>';
       const olds = document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]');
       for (const el of olds) el.remove();
       const link = document.createElement("link");

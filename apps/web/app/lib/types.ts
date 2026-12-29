@@ -127,6 +127,8 @@ export interface AppSettings {
   theme: ThemeId;
   /** Optional custom accent color override (hex, e.g. "#38bdf8") */
   accentColor?: string;
+  /** Global outer border radius in px (0..20), also scales brand logo & favicon */
+  borderRadius: number;
   /** Tracks seed engine migrations for existing browsers */
   seedVersion?: number;
   defaultEngineId: string;
