@@ -2059,6 +2059,24 @@ export function CommandBar({
                     );
                   }
 
+                  const stepLabel = (() => {
+                    if (selectedEngines.length !== 1) return null;
+                    const eng = selectedEngines[0];
+                    const chosenParam = (eng.params ?? []).find(
+                      (p) => p.requiredStep && paramOverrides[eng.id]?.[p.key],
+                    );
+                    if (!chosenParam) return null;
+                    const val = paramOverrides[eng.id][chosenParam.key];
+                    const opt = chosenParam.options?.find(
+                      (o) => o.value === val,
+                    );
+                    return {
+                      engineId: eng.id,
+                      paramLabel: chosenParam.label,
+                      optionLabel: opt?.label ?? val,
+                    };
+                  })();
+
                   return (
                     <button
                       key={item.id}
@@ -2072,16 +2090,42 @@ export function CommandBar({
                     >
                       <Search className="h-4 w-4 shrink-0 text-accent" />
                       <span className="min-w-0 flex-1 truncate">
-                        Search{" "}
-                        <span className="font-medium text-foreground">
-                          "{item.query}"
-                        </span>{" "}
-                        on{" "}
-                        <span className="text-accent">
-                          {selectedEngines.length > 0
-                            ? selectedEngines.map((e) => e.name).join(" + ")
-                            : defaultEngine.name}
-                        </span>
+                        {stepLabel?.engineId === "translate" ? (
+                          <>
+                            Translate{" "}
+                            <span className="font-medium text-foreground">
+                              "{item.query}"
+                            </span>{" "}
+                            to{" "}
+                            <span className="font-medium text-accent">
+                              {stepLabel.optionLabel}
+                            </span>{" "}
+                            on{" "}
+                            <span className="text-muted-foreground">
+                              Google Translate
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            Search{" "}
+                            <span className="font-medium text-foreground">
+                              "{item.query}"
+                            </span>{" "}
+                            on{" "}
+                            <span className="text-accent">
+                              {selectedEngines.length > 0
+                                ? selectedEngines.map((e) => e.name).join(" + ")
+                                : defaultEngine.name}
+                            </span>
+                            {stepLabel && (
+                              <span className="text-muted-foreground">
+                                {" "}
+                                ({stepLabel.paramLabel}: {stepLabel.optionLabel}
+                                )
+                              </span>
+                            )}
+                          </>
+                        )}
                       </span>
                       <span className="ms-kbd">↵</span>
                     </button>
